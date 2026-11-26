@@ -1,2 +1,4 @@
 starter/readdata
 *.o
+/build/
+.DS_Store

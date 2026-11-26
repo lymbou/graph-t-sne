@@ -138,10 +138,39 @@ for coPapersDBLP before benchmarking its algorithm phases. Record genuine
 bugs and AI assistance as the work progresses.
 
 The personal private repository is https://github.com/lymbou/graph-t-sne,
-created from the professor's template. The local checkout's Git remote
-still points to the professor's repository; connecting the local Git
-history to the personal repository is pending. The first additions are
-being uploaded through GitHub's web interface. The user confirmed the
+created from the professor's template. The first code and results were
+uploaded through GitHub's web interface. The local checkout is now aligned
+with that history, and `main` tracks `origin/main`:
+
+- `origin`: https://github.com/lymbou/graph-t-sne.git (the student's work)
+- `upstream`: https://github.com/AUTh-CSAL/graph-t-sne.git (original template)
+
+GitHub CLI is authenticated as `lymbou` and supplies Git's HTTPS login.
+Commit identity is set for this repository only, using the GitHub profile
+name and the account's GitHub noreply email address. The original template
+commit remains available as the local branch `template-source-20261126`.
+
+After making and testing a change, run these commands from this directory:
+
+```sh
+git status
+git add .
+git commit -m "Describe what changed"
+git push
+```
+
+`git add` selects changes, `git commit` records a local version, and
+`git push` uploads it. Neither saving a source file nor running `make`
+automatically updates GitHub. The temporary `github-upload-step2` folder
+outside this repository was a one-time snapshot and is no longer used.
+Build outputs and Finder metadata are ignored; result CSV files and check
+logs are intentionally tracked.
+
+If changes are made on GitHub from another session, start with a clean
+working tree and `git pull --ff-only` before editing locally. This
+repository uses fast-forward-only pulls to avoid an accidental merge.
+
+The user confirmed the
 instructor's clarification: Homework 1 can run on the laptop; HPC/Aristotle
 will be used starting with the next homework.
 
@@ -150,4 +179,6 @@ local environment, writing installation checks, implementing sequential
 probability construction and the first-step CLI, implementing sequential
 attraction and its CLI, and writing/running small-graph tests and reference
 comparisons for both steps. Performance benchmarking has
-not started. The student is proceeding step by step to understand the code.
+not started. AI also assisted with the GitHub upload preparation and local
+Git connection; the student authenticated their own GitHub account. The
+student is proceeding step by step to understand the code.

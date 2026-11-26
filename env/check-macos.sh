@@ -20,7 +20,7 @@ date '+Check time: %Y-%m-%d %H:%M:%S %Z'
 sw_vers
 uname -m
 sysctl machdep.cpu.brand_string hw.memsize hw.physicalcpu hw.logicalcpu
-printf 'Template commit: '; git rev-parse HEAD
+printf 'Repository commit: '; git rev-parse HEAD
 printf 'Apple compiler: '; "$APPLE_CC" --version | head -n 1
 printf 'OpenCilk compiler: '; "$CILK_CC" --version | head -n 1
 printf 'matio: '; pkg-config --modversion matio

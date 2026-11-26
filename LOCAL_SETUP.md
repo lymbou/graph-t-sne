@@ -1,0 +1,153 @@
+# Local macOS setup
+
+This checkout is for developing Homework 1 on the laptop. It starts from
+`AUTh-CSAL/graph-t-sne`, commit `dda960acfde12d02334a0a482d529764690e7f5c`.
+The original assignment, reader, and datasets are unchanged.
+
+## Machine
+
+- Apple M1, arm64, 8 physical/logical CPU cores
+- 8 GiB memory
+- macOS 27.2.1 (26B131)
+- Apple Command Line Tools with Apple Clang 21.0.0
+
+## Dependencies
+
+Homebrew supplies `libomp` and `libmatio` (including HDF5). Installed using:
+
+```sh
+HOMEBREW_NO_AUTO_UPDATE=1 brew install libomp libmatio
+```
+
+Homebrew also installed/upgraded their dependencies, including GCC. The
+checks below use Apple Clang for sequential, Pthreads, and OpenMP programs.
+
+OpenCilk 3.0 uses the official Apple Silicon archive:
+https://github.com/OpenCilk/opencilk-project/releases/tag/opencilk/v3.0
+
+The expected local directory is alongside this checkout:
+
+```text
+parallel-systems/
+  graph-t-sne/
+  toolchains/
+    opencilk-3.0.0-arm64-apple-darwin24.3.0/
+```
+
+The toolchain is outside the repository and must not be committed. Set
+`OPENCILK_ROOT` when using a different installation location. No global
+compiler replacement or shell-profile change is needed.
+
+## Verify the setup
+
+From the repository directory:
+
+```sh
+bash env/check-macos.sh
+```
+
+The check compiles and runs a sum with sequential C, Pthreads, OpenMP, and
+OpenCilk. Every sum must equal 5,000,050,000. It also checks C++17 with
+Apple Clang and OpenCilk, builds the supplied reader, and reads the graph,
+initial coordinates, and reference results for `k49_norm_10NN`.
+
+To use only the supplied reader:
+
+```sh
+make -C starter CC=clang
+./starter/readdata data/k49_norm_10NN
+```
+
+Expected graph: 38,547 nodes and 618,158 stored adjacency entries (309,079
+undirected edges). The supplied parameters are `u=10`, `theta=0.5`.
+
+## Verified on November 26, 2026
+
+All four sum checks passed. Pthreads and OpenMP used 4 threads; OpenCilk
+was configured with 4 workers. The C++17 checks passed for both compilers,
+and the starter successfully read the first graph, its coordinates, and
+its reference results. Full output: `results/setup/check-macos.txt`.
+
+Installed versions: libomp 23.1.6, libmatio 1.6.0, HDF5 2.3.0, OpenCilk
+3.0 (Clang 19.1.7), Apple Clang 21.0.0. Homebrew also upgraded GCC from
+12.2.0 to 16.2.0 as a dependency.
+
+OpenCilk emits an SDK-version metadata warning: its supplied ABI bitcode
+was built with SDK 15.0, while this machine uses SDK 27.2. The warning was
+not suppressed, and all installation checks passed. These small checks
+do not replace validation of the actual homework algorithm.
+
+## Scope and next work
+
+The environment is ready. Step 1 now computes the probabilities P
+sequentially in `src/probabilities.c`, using the supplied C reader.
+Step 2 now computes attraction sequentially in `src/attraction.c` using
+the probabilities and the supplied coordinates. The quadtree, repulsion,
+and the three parallel versions are still pending. Setup checks are not
+performance measurements for the report.
+
+Run the first step:
+
+```sh
+make probabilities
+./build/probabilities data/k49_norm_10NN
+```
+
+Alternatively, `make step1` also saves beta to `results/step1/k49-beta.csv`.
+`make test` runs independent small-graph checks, including a known analytic
+distribution, uniform rows, varying degrees, entropy convergence, tied maxima,
+and invalid asymmetric input.
+
+Validation on k49: P sums to 1, symmetry error is 0, maximum conditional
+row-sum error is 2.89e-15, and no entropy search hit the iteration cap.
+Compared with the reference, maximum absolute beta error is 0.0001220703125;
+normalized by the largest absolute reference beta it is 4.52653e-6. The
+reference check uses a normalized tolerance of 1e-4 and prints both errors.
+Full output: `results/step1/k49-check.txt`. This validates probabilities and
+beta only, not the forces or the complete gradient.
+
+Run the attraction step:
+
+```sh
+make attraction
+./build/attraction data/k49_norm_10NN
+```
+
+Alternatively, `make step2` also saves beta and both attraction coordinates
+to `results/step2/k49-attraction.csv`. The sparse kernel visits only the
+stored graph edges and computes `P_ij/(1+distance_squared)` on the fly.
+It returns Fattr as defined in the assignment; the factor 4 belongs to
+the later gradient assembly, and gradient descent uses the opposite sign
+of the full gradient.
+
+Attraction tests cover a two-point analytic result, a three-point weighted
+example, translation invariance, a sparse path with unequal degrees,
+coincident points, and rejection of non-finite coordinates.
+
+Validation on k49: maximum absolute Fattr difference from the reference
+is 4.11407e-11; normalized by the largest absolute reference component it
+is 1.28801e-5, below the 1e-4 weighted-graph check. The first point matches
+the reference at the displayed precision. The sum over all points is
+approximately (-4.89e-19, 2.29e-19), consistent with pairwise cancellation.
+Full output: `results/step2/k49-check.txt`. Repulsion and the full gradient
+have not yet been computed.
+
+Keep separate timings for probability construction, attraction, quadtree
+construction, centers of mass, and the Barnes-Hut walk. Record predictions
+for coPapersDBLP before benchmarking its algorithm phases. Record genuine
+bugs and AI assistance as the work progresses.
+
+The personal private repository is https://github.com/lymbou/graph-t-sne,
+created from the professor's template. The local checkout's Git remote
+still points to the professor's repository; connecting the local Git
+history to the personal repository is pending. The first additions are
+being uploaded through GitHub's web interface. The user confirmed the
+instructor's clarification: Homework 1 can run on the laptop; HPC/Aristotle
+will be used starting with the next homework.
+
+AI assistance so far: reading the assignment and examples, preparing this
+local environment, writing installation checks, implementing sequential
+probability construction and the first-step CLI, implementing sequential
+attraction and its CLI, and writing/running small-graph tests and reference
+comparisons for both steps. Performance benchmarking has
+not started. The student is proceeding step by step to understand the code.

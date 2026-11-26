@@ -1,0 +1,28 @@
+Check time: 2026-11-26 12:56:47 EET
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+arm64
+machdep.cpu.brand_string: Apple M1
+hw.memsize: 8589934592
+hw.physicalcpu: 8
+hw.logicalcpu: 8
+Template commit: dda960acfde12d02334a0a482d529764690e7f5c
+Apple compiler: Apple clang version 21.0.0 (clang-2100.4.1.1)
+OpenCilk compiler: clang version 19.1.7 (https://github.com/OpenCilk/opencilk-project cd8ccfc1fd8293654dde7bf26657f08f89c7e54b)
+matio: 1.6.0
+OpenMP library: /opt/homebrew/opt/libomp
+warning: linking module '/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc': linking module flags 'SDK Version': IDs have conflicting values ('[2 x i32] [i32 15, i32 0]' from /Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc with '[2 x i32] [i32 27, i32 2]' from env/toolchain-smoke.c) [-Wbackend-plugin]
+1 warning generated.
+sequential: workers=1 sum=5000050000 expected=5000050000 PASS
+pthreads: workers=4 sum=5000050000 expected=5000050000 PASS
+openmp: workers=4 sum=5000050000 expected=5000050000 PASS
+opencilk: workers=4 sum=5000050000 expected=5000050000 PASS
+warning: linking module '/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc': linking module flags 'SDK Version': IDs have conflicting values ('[2 x i32] [i32 15, i32 0]' from /Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc with '[2 x i32] [i32 27, i32 2]' from build/setup/cxx-check.cpp) [-Wbackend-plugin]
+1 warning generated.
+C++17 standard library: PASS (Apple Clang and OpenCilk)
+make: `readdata' is up to date.
+data/k49_norm_10NN: n = 38547, nnz = 618158 (max degree 551)
+  given state: 38547 points, u = 10, theta = 0.5; y_1 = (2.91045, -5.12876)
+  reference: Z = 74125562.42, beta_1 = 2.62817, Fattr_1 = (3.43561e-07, -7.7758e-07), Frep_1 = (8.803e-07, -1.75121e-06)
+Local environment checks completed.

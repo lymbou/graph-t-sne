@@ -1,0 +1,9 @@
+STEP 2: attraction (sequential)
+Nodes: 38547 | connections: 309079
+First attraction: (3.435605657e-07, -7.775802979e-07)
+Reference:        (3.435605657e-07, -7.775802979e-07)
+Attraction error: max absolute 4.11407e-11 | normalized 1.28801e-05
+Allowed normalized error: 0.0001
+Total attraction: (-4.89e-19, 2.29e-19) (expected: approximately 0, 0)
+Reference attraction check: PASS
+Saved beta and attraction: results/step2/k49-attraction.csv (node IDs start at 0)

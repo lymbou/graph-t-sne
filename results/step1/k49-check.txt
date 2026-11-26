@@ -1,0 +1,11 @@
+STEP 1: connection weights -> probabilities (sequential)
+Nodes: 38547 | connections: 309079 | u: 10
+Uniform rows: 4449 | capped searches: 0
+P total: 1.000000000000 (expected: 1)
+Symmetry error: 0 | conditional row-sum error: 2.89e-15
+First beta: 2.628173828 | reference: 2.628173828
+Beta error: max absolute 0.00012207 | normalized 4.52653e-06
+Max entropy error (non-uniform rows): 9.99999e-06
+Probability checks: PASS
+Reference beta check: PASS
+Saved beta values: results/step1/k49-beta.csv (node IDs start at 0)

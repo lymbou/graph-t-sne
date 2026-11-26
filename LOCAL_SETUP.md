@@ -84,7 +84,8 @@ sequentially in `src/probabilities.c`, using the supplied C reader.
 Step 2 now computes attraction sequentially in `src/attraction.c` using
 the probabilities and the supplied coordinates. Step 3 now builds an
 adaptive quadtree, computes Barnes-Hut repulsion and Z, and assembles the
-full gradient sequentially. The three parallel versions are still pending.
+full gradient sequentially. Step 4 adds Pthreads for all computational phases,
+validated on k49. OpenMP and OpenCilk versions are still pending.
 Setup checks are not performance measurements for the report.
 
 Run the first step:
@@ -190,9 +191,86 @@ leaf capacity and optional theta override (default: the supplied state):
 ./build/repulsion data/k49_norm_10NN results/step3/k49 16 0.5
 ```
 
-The direct O(n^2) function is currently a sequential small-test oracle;
-the required parallel direct-sum comparison on k49 is still pending.
+The direct O(n^2) function has sequential and parallel variants checked on
+small inputs; the timed parallel direct-sum comparison on k49 is still pending.
 No coPapersDBLP algorithm run has been made.
+
+## Pthreads: step 4
+
+```sh
+make step4
+```
+
+This uses four persistent worker threads, compares every output with a fresh
+sequential computation, and checks the supplied reference. Change the worker
+count with `make step4 THREADS=2` (or 1, 8). Outputs for four workers are
+`results/pthreads/k49-p4-forces.csv`, `k49-p4-check.txt` (including Z) and
+`k49-p4-timings.csv`. Repeating the command replaces those files. The timings
+contain both sequential and Pthreads values from one correctness run; they
+are not final performance measurements. Reading, output, comparison and
+thread creation are outside phase timers; dispatch and synchronization inside
+each phase are included. Thread startup is reported separately. Full CLI:
+
+```sh
+./build/pthreads data/k49_norm_10NN results/pthreads/k49-p4 4 16 0.5
+```
+
+The common numerical loops accept an executor (`src/work.h`); existing
+sequential entry points use NULL. `src/pthread_pool.c` creates workers once,
+hands out chunks under a mutex and uses condition variables for job and
+completion waits. Predicate loops handle spurious wakeups. Main coordinates
+rather than counting as a worker. On task failure, every worker completes its
+current callback before the caller can free scratch. There are no nested
+dispatches. Shutdown uses `pthread_join`.
+
+P uses private search scratch/counters per worker and a barrier before
+symmetrization. Attraction and the tree walk distribute rows/points in chunks
+of 64 and 32. Each task writes only its assigned outputs. A high-degree row
+still belongs to one worker. Dynamic chunks reduce imbalance, but scheduling
+and shared-memory traffic impose overhead.
+
+`src/quadtree_parallel.c` constructs the adaptive tree breadth first. Workers
+partition disjoint point ranges at each level. The coordinator assigns child
+slots in a serial prefix pass and grows storage between jobs; workers then
+install children into disjoint slots. Bounds and inverse point ordering are
+parallel too. The single root partition, prefix passes, allocations and level
+barriers limit scaling. Centers of mass are computed from deepest level to
+root, with a barrier between depths. The serial recursive and parallel
+level-based builders have identical geometry and point ordering, although
+cell indices differ. Tests compare topology through child links.
+
+Z uses fixed blocks of 2,048 rows, summed in parallel and merged in block
+order, independent of worker count. All points then divide by ONE global Z
+in parallel. Gradient assembly is parallel too. Block summation rounds
+slightly differently from the serial single sum; we compare with a tolerance.
+
+Verified November 26, 2026:
+
+- All previous analytic tests still pass after sharing the numerical loops.
+- Pthreads tests pass with 1, 2, 4 and 8 workers: pool reuse, failure recovery,
+  fewer jobs than workers, unequal degrees, exact theta=0, tree topology,
+  coincident/collinear points, direct sums and multi-block Z reductions.
+- AddressSanitizer + UndefinedBehaviorSanitizer, and separately ThreadSanitizer,
+  report no errors on this suite. This validates the exercised cases, not every
+  possible execution.
+- On k49 with four workers, beta, conditional P, symmetric P and attraction
+  agree exactly with serial. Normalized differences are about 6.8e-15 for
+  Frep, 6.7e-15 for Z and 6.1e-15 for the gradient, below 1e-12. Supplied-reference
+  checks pass too. The saved force CSV also agrees with the committed step-3
+  CSV in every column within 1e-12, with 38,547 point rows.
+
+To reproduce the sanitizer checks, compile the Pthreads test source with
+`src/pthread_pool.c` and the Makefile's `CORE_SOURCES`, using `-Istarter -Isrc
+-O1 -g -std=c11 -pthread -lm`. Add `-fsanitize=address,undefined
+-fno-omit-frame-pointer` for one binary and `-fsanitize=thread` for a separate
+binary. The checked binaries are `build/test-pthreads-sanitize` and
+`build/test-pthreads-tsan`; build outputs are ignored by Git.
+
+The first check run showed that short phases, including tree construction
+and centers, can take longer with threads because coordination outweighs
+the saved work. Do not claim every phase became faster or infer final
+speedups from one run. Scheduling/leaf tuning and scaling experiments remain.
+See `STEP4_PTHREADS_GUIDE.md` for Greek learning notes.
 
 Keep separate timings for probability construction, attraction, quadtree
 construction, centers of mass, and the Barnes-Hut walk. Record predictions
@@ -244,6 +322,11 @@ walk and gradient, and writing/running small-graph tests and reference
 comparisons for the sequential implementation. AI also prepared Greek
 learning notes. No real defect was exposed by the new step-3 tests; do not
 invent a bug for the report. Performance benchmarking has not started.
+For step 4, AI refactored shared numerical loops, implemented the Pthreads
+pool and parallel tree builder, and wrote the comparison driver, tests and
+learning notes. A first compile caught a missing `<stddef.h>` include for
+NULL in the attraction wrapper; it was added and tests rerun. This is a
+build error, not a demonstrated numerical/concurrency bug case study.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

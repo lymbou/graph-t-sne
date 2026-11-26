@@ -2,6 +2,7 @@
 #define PROBABILITIES_H
 
 #include "data.h"
+#include "work.h"
 
 /* Arrays use exactly the same sparse ordering as W. No dense n*n matrix. */
 typedef struct {
@@ -19,6 +20,8 @@ typedef struct {
  * entropy unattainable, even though the resulting probabilities remain valid.
  */
 int probabilities_build(const graph_t *W, double u, probabilities_t *P);
+int probabilities_build_work(const graph_t *W, double u, probabilities_t *P,
+                             const executor_t *executor);
 void probabilities_free(probabilities_t *P);
 
 /* Find the stored entry (row, column), or -1 when absent. */

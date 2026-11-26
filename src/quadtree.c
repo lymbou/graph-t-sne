@@ -5,7 +5,7 @@
 #include <string.h>
 
 /* A depth cap also protects against points closer than floating-point precision. */
-enum { MAX_DEPTH = 64 };
+enum { MAX_DEPTH = QUAD_MAX_DEPTH };
 
 static int64_t new_cell(quadtree_t *T, int64_t begin, int64_t count,
                         double cx, double cy, double half, int depth) {

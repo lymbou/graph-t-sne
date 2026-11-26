@@ -10,5 +10,7 @@
  */
 int attraction_compute(const graph_t *W, const probabilities_t *P,
                        const double *Y, double *F);
+int attraction_compute_work(const graph_t *W, const probabilities_t *P,
+                            const double *Y, double *F, const executor_t *executor);
 
 #endif

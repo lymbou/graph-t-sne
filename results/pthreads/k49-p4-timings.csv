@@ -1,0 +1,15 @@
+run,version,threads,n,leaf_capacity,theta,phase,seconds
+1,sequential,1,38547,16,0.5,probabilities,0.084858
+1,sequential,1,38547,16,0.5,attraction,0.000925
+1,sequential,1,38547,16,0.5,tree_build,0.00109800004
+1,sequential,1,38547,16,0.5,centers_of_mass,8.29999917e-05
+1,sequential,1,38547,16,0.5,barnes_hut_walk,0.184764
+1,sequential,1,38547,16,0.5,normalization,0.000100000005
+1,sequential,1,38547,16,0.5,gradient,4.09999629e-05
+1,pthreads,4,38547,16,0.5,probabilities,0.023382
+1,pthreads,4,38547,16,0.5,attraction,0.000333000033
+1,pthreads,4,38547,16,0.5,tree_build,0.001506
+1,pthreads,4,38547,16,0.5,centers_of_mass,0.000192000007
+1,pthreads,4,38547,16,0.5,barnes_hut_walk,0.048902
+1,pthreads,4,38547,16,0.5,normalization,0.000105000043
+1,pthreads,4,38547,16,0.5,gradient,6.90000015e-05

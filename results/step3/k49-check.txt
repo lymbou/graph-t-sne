@@ -1,0 +1,21 @@
+STEP 3: quadtree, repulsion and gradient (sequential)
+Nodes: 38547 | connections: 309079 | u: 10 | theta: 0.5
+Leaf capacity: 16 (provisional; tuning is still pending)
+Tree: 7485 cells | 5547 leaves | max depth: 9 | oversized leaves: 0
+First repulsion: (8.765771038e-07, -1.738356347e-06)
+Reference:       (8.803000866e-07, -1.751205033e-06)
+Repulsion normalized error: 0.00763455172 (0.763455%) | check <= 0.01: PASS
+Z: 73749885.23873435
+Reference Z: 74125562.417864233
+Z relative error: 0.00506811911 (0.506812%) | check <= 0.01: PASS
+Beta normalized error: 4.52652544e-06 | attraction normalized error: 1.28801268e-05
+Previous-step reference checks: PASS
+First gradient = 4 * (attraction - repulsion): (-2.132066152e-06, 3.843104197e-06)
+Visited cells: 13835473 | accepted groups: 6442633 | direct point pairs: 30846230
+Exact ordered pairs would be: 1485832662
+Times in seconds (one check run, not a benchmark):
+  P: 0.084168 | attraction: 0.000770 | tree construction: 0.001103
+  centers of mass: 0.000083 | tree walk: 0.183719
+  global normalization: 0.000100 | gradient: 0.000047
+Reference repulsion/Z use theta=0.1; this check uses theta=0.5.
+Overall reference check: PASS

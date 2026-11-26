@@ -1,0 +1,99 @@
+#include "repulsion.h"
+#include <math.h>
+#include <stdlib.h>
+
+typedef struct { double x, y, z; walk_stats_t stats; } accumulator_t;
+
+static void visit(const quadtree_t *T, int64_t id, int64_t i,
+                  double theta, accumulator_t *a) {
+    const quadcell_t *c=&T->cells[id];
+    ++a->stats.visited_cells;
+    if (c->leaf) {
+        for (int64_t k=c->begin; k<c->begin+c->count; ++k) {
+            int64_t j=T->order[k];
+            if (j==i) continue;  /* Other points with identical coordinates DO count. */
+            double dx=T->Y[2*i]-T->Y[2*j], dy=T->Y[2*i+1]-T->Y[2*j+1];
+            double t=1/(1+dx*dx+dy*dy);
+            a->x+=t*t*dx; a->y+=t*t*dy; a->z+=t;
+            ++a->stats.direct_pairs;
+        }
+        return;
+    }
+    double dx=T->Y[2*i]-c->mean_x, dy=T->Y[2*i+1]-c->mean_y;
+    double d2=dx*dx+dy*dy;
+    int contains_i=T->rank[i]>=c->begin && T->rank[i]<c->begin+c->count;
+    /* Full square diagonal = 2*sqrt(2)*half, not side or half-side.
+       Never approximate a cell containing i: that would include self-interaction. */
+    double diagonal=2*sqrt(2.0)*c->half;
+    if (!contains_i && theta>0 && diagonal < theta*sqrt(d2)) {
+        double t=1/(1+d2);
+        a->x+=c->count*t*t*dx; a->y+=c->count*t*t*dy; a->z+=c->count*t;
+        ++a->stats.accepted_cells;
+    } else {
+        for (int q=0; q<4; ++q)
+            if (c->child[q]>=0) visit(T,c->child[q],i,theta,a);
+    }
+}
+
+int repulsion_walk(const quadtree_t *T, double theta, double *R,
+                   double *row_Z, walk_stats_t *stats) {
+    if (!T || !T->centers_ready || T->n<2 || !R || !row_Z ||
+        R==T->Y || row_Z==T->Y || R==row_Z || !isfinite(theta) || theta<0) return -1;
+    walk_stats_t total={0};
+    for (int64_t i=0; i<T->n; ++i) {
+        accumulator_t a={0};
+        visit(T,0,i,theta,&a);
+        if (!isfinite(a.x) || !isfinite(a.y) || !isfinite(a.z)) return -1;
+        R[2*i]=a.x; R[2*i+1]=a.y; row_Z[i]=a.z;
+        total.visited_cells+=a.stats.visited_cells;
+        total.accepted_cells+=a.stats.accepted_cells;
+        total.direct_pairs+=a.stats.direct_pairs;
+    }
+    if (stats) *stats=total;
+    return 0;
+}
+
+int repulsion_normalize(int64_t n, double *R, const double *row_Z, double *Z) {
+    if (n<2 || !R || !row_Z || !Z) return -1;
+    long double total=0;
+    for (int64_t i=0; i<n; ++i) {
+        if (!isfinite(row_Z[i]) || row_Z[i]<0) return -1;
+        total+=row_Z[i];
+    }
+    *Z=(double)total;
+    if (!isfinite(*Z) || *Z<=0) return -1;
+    for (int64_t k=0; k<2*n; ++k) {
+        R[k]/=*Z;
+        if (!isfinite(R[k])) return -1;
+    }
+    return 0;
+}
+
+int repulsion_direct(const double *Y, int64_t n, double *Frep, double *Z) {
+    if (!Y || !Frep || !Z || n<2 || Y==Frep ||
+        (uint64_t)n>SIZE_MAX/(2*sizeof(double))) return -1;
+    for (int64_t k=0; k<2*n; ++k) if (!isfinite(Y[k])) return -1;
+    double *row_Z=calloc((size_t)n,sizeof(*row_Z));
+    if (!row_Z) return -1;
+    for (int64_t i=0; i<n; ++i) {
+        double rx=0, ry=0;
+        for (int64_t j=0; j<n; ++j) if (j!=i) {
+            double dx=Y[2*i]-Y[2*j], dy=Y[2*i+1]-Y[2*j+1];
+            double t=1/(1+dx*dx+dy*dy);
+            rx+=t*t*dx; ry+=t*t*dy; row_Z[i]+=t;
+        }
+        Frep[2*i]=rx; Frep[2*i+1]=ry;
+    }
+    int result=repulsion_normalize(n,Frep,row_Z,Z);
+    free(row_Z);
+    return result;
+}
+
+int gradient_assemble(int64_t n, const double *Fattr, const double *Frep, double *G) {
+    if (n<1 || !Fattr || !Frep || !G) return -1;
+    for (int64_t k=0; k<2*n; ++k) {
+        G[k]=4*(Fattr[k]-Frep[k]);
+        if (!isfinite(G[k])) return -1;
+    }
+    return 0;
+}

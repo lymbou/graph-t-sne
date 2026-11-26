@@ -1,0 +1,8 @@
+run,version,threads,n,leaf_capacity,theta,phase,seconds
+1,sequential,1,38547,16,0.5,probabilities,0.084168
+1,sequential,1,38547,16,0.5,attraction,0.000769999984
+1,sequential,1,38547,16,0.5,tree_build,0.00110300002
+1,sequential,1,38547,16,0.5,centers_of_mass,8.29999917e-05
+1,sequential,1,38547,16,0.5,barnes_hut_walk,0.183719
+1,sequential,1,38547,16,0.5,normalization,0.000100000005
+1,sequential,1,38547,16,0.5,gradient,4.70000086e-05

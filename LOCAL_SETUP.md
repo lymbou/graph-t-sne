@@ -82,9 +82,10 @@ do not replace validation of the actual homework algorithm.
 The environment is ready. Step 1 now computes the probabilities P
 sequentially in `src/probabilities.c`, using the supplied C reader.
 Step 2 now computes attraction sequentially in `src/attraction.c` using
-the probabilities and the supplied coordinates. The quadtree, repulsion,
-and the three parallel versions are still pending. Setup checks are not
-performance measurements for the report.
+the probabilities and the supplied coordinates. Step 3 now builds an
+adaptive quadtree, computes Barnes-Hut repulsion and Z, and assembles the
+full gradient sequentially. The three parallel versions are still pending.
+Setup checks are not performance measurements for the report.
 
 Run the first step:
 
@@ -129,8 +130,69 @@ is 4.11407e-11; normalized by the largest absolute reference component it
 is 1.28801e-5, below the 1e-4 weighted-graph check. The first point matches
 the reference at the displayed precision. The sum over all points is
 approximately (-4.89e-19, 2.29e-19), consistent with pairwise cancellation.
-Full output: `results/step2/k49-check.txt`. Repulsion and the full gradient
-have not yet been computed.
+Full output: `results/step2/k49-check.txt`.
+
+Run the tree, repulsion and gradient step:
+
+```sh
+make step3
+```
+
+This reruns P and attraction before the new phases at the supplied Y0.
+It does not move the points or run an embedding optimizer. Outputs are
+`results/step3/k49-forces.csv` (node, beta, Fattr, Frep, gradient),
+`results/step3/k49-check.txt` (including Z and all reference errors), and
+`results/step3/k49-timings.csv`. Node IDs start at zero. Repeating this
+command replaces these three check-run files. See `STEP3_GUIDE.md` for a
+Greek explanation and presentation notes.
+
+The adaptive tree provisionally uses leaf capacity 16. Capacity tuning
+and repeated performance measurements are still pending. Structure and
+centers of mass are separate phases. Partitioning keeps point IDs in
+contiguous ranges; an inverse permutation detects cells containing the
+query point. The walk only accepts other internal cells using their full
+square diagonal, computes repulsion and Z together, and evaluates leaves
+point by point. Normalization uses one global Z, followed by
+`gradient = 4 * (Fattr - Frep)`. Coincident points remain distinct; their
+mutual contributions to Z must not be removed. Identical coordinates,
+floating-point subdivision limits and a depth cap of 64 stop subdivision;
+an oversized leaf is evaluated directly. Recursive calls use cell indices
+because growing the cell array can move it in memory.
+
+Validation on k49 with theta=0.5: 7,485 cells, 5,547 leaves, depth 9,
+no oversized leaves. Frep normalized error is 0.00763455172 (0.763455%);
+Z relative error is 0.00506811911 (0.506812%). Both pass the 0.01 check.
+The reference uses theta=0.1 and is itself a near-exact approximation.
+The previous beta and attraction checks also pass. The saved times are
+one instrumented correctness run, excluding input/output; they are not
+a benchmark or a measured speedup. The walk counts visited cells,
+accepted groups and individually evaluated pairs.
+
+`make test` also covers analytic repulsion, duplicates, the diagonal
+acceptance boundary, exact theta=0 walks against direct all-pairs sums,
+translation invariance, degenerate trees, and invalid inputs. An
+independent finite-difference check of KL validates the full gradient's
+sign, factor 4 and normalization. The new tests also passed with Clang
+AddressSanitizer and UndefinedBehaviorSanitizer:
+
+```sh
+cc -Istarter -Isrc -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  tests/test_repulsion.c src/quadtree.c src/repulsion.c src/attraction.c \
+  -lm -o build/test-repulsion-sanitize
+./build/test-repulsion-sanitize
+```
+
+For later controlled experiments, the executable accepts an output prefix,
+leaf capacity and optional theta override (default: the supplied state):
+
+```sh
+./build/repulsion data/k49_norm_10NN results/step3/k49 16 0.5
+```
+
+The direct O(n^2) function is currently a sequential small-test oracle;
+the required parallel direct-sum comparison on k49 is still pending.
+No coPapersDBLP algorithm run has been made.
 
 Keep separate timings for probability construction, attraction, quadtree
 construction, centers of mass, and the Barnes-Hut walk. Record predictions
@@ -177,8 +239,11 @@ will be used starting with the next homework.
 AI assistance so far: reading the assignment and examples, preparing this
 local environment, writing installation checks, implementing sequential
 probability construction and the first-step CLI, implementing sequential
-attraction and its CLI, and writing/running small-graph tests and reference
-comparisons for both steps. Performance benchmarking has
-not started. AI also assisted with the GitHub upload preparation and local
+attraction and its CLI, implementing the adaptive quadtree, Barnes-Hut
+walk and gradient, and writing/running small-graph tests and reference
+comparisons for the sequential implementation. AI also prepared Greek
+learning notes. No real defect was exposed by the new step-3 tests; do not
+invent a bug for the report. Performance benchmarking has not started.
+AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

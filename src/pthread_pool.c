@@ -83,7 +83,7 @@ int pthread_pool_create(int workers, pthread_pool_t **out, executor_t *executor)
         }
         ++p->created;
     }
-    *out=p; *executor=(executor_t){workers,p,dispatch};
+    *out=p; *executor=(executor_t){.workers=workers,.context=p,.dispatch=dispatch};
     return 0;
 fail:
     free(p->threads); free(p->worker); free(p);

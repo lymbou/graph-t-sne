@@ -60,13 +60,13 @@ int repulsion_walk_work(const quadtree_t *T, double theta, double *R,
                         double *row_Z, walk_stats_t *stats, const executor_t *executor) {
     if (!T || !T->centers_ready || T->n<2 || !R || !row_Z ||
         R==T->Y || row_Z==T->Y || R==row_Z || !isfinite(theta) || theta<0 ||
-        work_workers(executor)<1) return -1;
-    int workers=work_workers(executor);
-    walk_stats_t *partial=calloc((size_t)workers,sizeof(*partial)), total={0};
+        work_slots(executor)<1) return -1;
+    int slots=work_slots(executor);
+    walk_stats_t *partial=calloc((size_t)slots,sizeof(*partial)), total={0};
     if (!partial) return -1;
     walk_job_t job={T,theta,R,row_Z,partial};
     int result=work_run(executor,T->n,32,walk_rows,&job);
-    for (int w=0; w<workers; ++w) {
+    for (int w=0; w<slots; ++w) {
         total.visited_cells+=partial[w].visited_cells;
         total.accepted_cells+=partial[w].accepted_cells;
         total.direct_pairs+=partial[w].direct_pairs;

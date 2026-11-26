@@ -10,17 +10,24 @@ ifeq ($(shell uname -s),Darwin)
 OMP_PREFIX ?= $(shell brew --prefix libomp 2>/dev/null)
 OMP_CFLAGS ?= -Xpreprocessor -fopenmp -isystem $(OMP_PREFIX)/include
 OMP_LIBS ?= -L$(OMP_PREFIX)/lib -Wl,-rpath,$(OMP_PREFIX)/lib -lomp
+OPENCILK_ROOT ?= ../toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0
+CILK_RUN ?= xcrun
 else
 OMP_CFLAGS ?= -fopenmp
 OMP_LIBS ?= -fopenmp
+OPENCILK_ROOT ?= /opt/opencilk
+CILK_RUN ?=
 endif
+CILK_CC ?= $(OPENCILK_ROOT)/bin/clang
+CILK_FLAGS ?= -fopencilk
 
-.PHONY: probabilities attraction repulsion pthreads openmp step1 step2 step3 step4 step5 test test-openmp
+.PHONY: probabilities attraction repulsion pthreads openmp opencilk step1 step2 step3 step4 step5 step6 test test-openmp test-opencilk test-cilksan
 probabilities: build/probabilities
 attraction: build/attraction
 repulsion: build/repulsion
 pthreads: build/pthreads
 openmp: build/openmp
+opencilk: build/opencilk
 
 build:
 	mkdir -p build
@@ -60,6 +67,13 @@ step5: build/openmp
 	mkdir -p results/openmp
 	./build/openmp data/k49_norm_10NN results/openmp/k49-p$(THREADS) $(THREADS)
 
+build/opencilk: Makefile src/opencilk_main.c src/opencilk_executor.c src/opencilk_executor.h src/parallel_cli.c src/parallel_cli.h $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
+	$(CILK_RUN) "$(CILK_CC)" $(CPPFLAGS) $(CFLAGS) $(CILK_FLAGS) $(MATIO_CFLAGS) src/opencilk_main.c src/opencilk_executor.c src/parallel_cli.c $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) -lm -o $@
+
+step6: build/opencilk
+	mkdir -p results/opencilk
+	CILK_NWORKERS=$(THREADS) ./build/opencilk data/k49_norm_10NN results/opencilk/k49-p$(THREADS) $(THREADS)
+
 build/test-probabilities: tests/test_probabilities.c src/probabilities.c src/probabilities.h src/work.h starter/data.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_probabilities.c src/probabilities.c -lm -o $@
 
@@ -79,7 +93,20 @@ test-openmp: build/test-openmp
 	./build/test-openmp
 	OMP_THREAD_LIMIT=2 ./build/test-openmp --expect-thread-limit
 
-test: build/test-probabilities build/test-attraction build/test-repulsion build/test-pthreads test-openmp
+build/test-opencilk: Makefile tests/test_opencilk.c tests/parallel_checks.h src/opencilk_executor.c src/opencilk_executor.h $(CORE_SOURCES) $(CORE_HEADERS) | build
+	$(CILK_RUN) "$(CILK_CC)" $(CPPFLAGS) $(CFLAGS) $(CILK_FLAGS) tests/test_opencilk.c src/opencilk_executor.c $(CORE_SOURCES) -lm -o $@
+
+test-opencilk: build/test-opencilk
+	@for workers in 1 2 4 8; do CILK_NWORKERS=$$workers ./build/test-opencilk $$workers || exit 1; done
+	CILK_NWORKERS=2 ./build/test-opencilk --expect-worker-mismatch
+
+build/test-cilksan: Makefile tests/test_opencilk.c tests/parallel_checks.h src/opencilk_executor.c src/opencilk_executor.h $(CORE_SOURCES) $(CORE_HEADERS) | build
+	$(CILK_RUN) "$(CILK_CC)" $(CPPFLAGS) -Og -g -std=c11 -Wall -Wextra -Wpedantic $(CILK_FLAGS) -fsanitize=cilk -D_FORTIFY_SOURCE=0 tests/test_opencilk.c src/opencilk_executor.c $(CORE_SOURCES) -lm -o $@
+
+test-cilksan: build/test-cilksan
+	CILK_NWORKERS=1 ./build/test-cilksan 1
+
+test: build/test-probabilities build/test-attraction build/test-repulsion build/test-pthreads test-openmp test-opencilk
 	./build/test-probabilities
 	./build/test-attraction
 	./build/test-repulsion

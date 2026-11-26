@@ -151,22 +151,22 @@ int probabilities_build_work(const graph_t *W, double u, probabilities_t *P,
     memset(P,0,sizeof(*P));
     if (!W || W->n<=0 || W->nnz<=0 || !isfinite(u) || u<1 ||
         !W->colptr || !W->row || !W->val || W->colptr[0]!=0 ||
-        W->colptr[W->n]!=W->nnz || work_workers(executor)<1 ||
+        W->colptr[W->n]!=W->nnz || work_slots(executor)<1 ||
         (uint64_t)W->n>SIZE_MAX/sizeof(double) ||
         (uint64_t)W->nnz>SIZE_MAX/sizeof(double)) return -1;
-    int workers=work_workers(executor), result=-1;
-    row_scratch_t *scratch=calloc((size_t)workers,sizeof(*scratch));
+    int slots=work_slots(executor), result=-1;
+    row_scratch_t *scratch=calloc((size_t)slots,sizeof(*scratch));
     if (!scratch) return -1;
     probability_job_t job={W,P,u,scratch};
     if (work_run(executor,W->n,64,validate_rows,&job)) goto cleanup;
     int64_t max_degree=0;
-    for (int w=0; w<workers; ++w)
+    for (int w=0; w<slots; ++w)
         if (scratch[w].max_degree>max_degree) max_degree=scratch[w].max_degree;
     P->beta=calloc((size_t)W->n,sizeof(double));
     P->conditional=malloc((size_t)W->nnz*sizeof(double));
     P->value=malloc((size_t)W->nnz*sizeof(double));
     if (!P->beta || !P->conditional || !P->value) goto cleanup;
-    for (int w=0; w<workers; ++w) {
+    for (int w=0; w<slots; ++w) {
         scratch[w].log_ratio=malloc((size_t)max_degree*sizeof(double));
         if (!scratch[w].log_ratio) goto cleanup;
     }
@@ -174,13 +174,13 @@ int probabilities_build_work(const graph_t *W, double u, probabilities_t *P,
        reads the reverse row, which may have been computed by another thread. */
     if (work_run(executor,W->n,32,conditional_rows,&job) ||
         work_run(executor,W->n,64,symmetric_rows,&job)) goto cleanup;
-    for (int w=0; w<workers; ++w) {
+    for (int w=0; w<slots; ++w) {
         P->uniform_rows+=scratch[w].uniform; P->capped_rows+=scratch[w].capped;
         P->max_entropy_error=fmax(P->max_entropy_error,scratch[w].entropy_error);
     }
     result=0;
 cleanup:
-    for (int w=0; w<workers; ++w) free(scratch[w].log_ratio);
+    for (int w=0; w<slots; ++w) free(scratch[w].log_ratio);
     free(scratch);
     if (result) probabilities_free(P);
     return result;

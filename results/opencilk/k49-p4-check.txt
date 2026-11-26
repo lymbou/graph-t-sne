@@ -1,0 +1,25 @@
+STEP 6: OpenCilk gradient | worker threads: 4
+Nodes: 38547 | connections: 309079 | theta: 0.5 | leaf capacity: 16
+Tree: 7485 cells | 5547 leaves | max depth: 9 | oversized leaves: 0
+Compared with our sequential version (normalized errors):
+  beta: 0 | conditional P: 0 | symmetric P: 0
+  attraction: 0 | repulsion: 6.75474432e-15 | Z: 6.6676486e-15 | gradient: 6.10891526e-15
+Sequential agreement check (tolerance 1e-12): PASS
+Compared with the supplied reference:
+  beta error: 4.52652544e-06 | attraction error: 1.28801268e-05
+  repulsion error: 0.00763455172 (0.763455%) | Z error: 0.00506811911 (0.506812%)
+Reference check: PASS
+Z: 73749885.238734841 | reference Z: 74125562.417864233
+First repulsion: (8.765771038e-07, -1.738356347e-06)
+First gradient: (-2.132066152e-06, 3.843104197e-06)
+Visited cells: 13835473 | accepted groups: 6442633 | direct pairs: 30846230
+Backend startup: 0.000082 s (outside phase timings)
+Phase times in seconds: sequential / OpenCilk (ONE check run, not a benchmark)
+  P: 0.086522 / 0.023297
+  attraction: 0.000891 / 0.000296
+  tree construction: 0.001114 / 0.000902
+  centers of mass: 0.000080 / 0.000035
+  tree walk: 0.186731 / 0.051478
+  normalization: 0.000093 / 0.000039
+  gradient: 0.000070 / 0.000036
+Overall OpenCilk check: PASS

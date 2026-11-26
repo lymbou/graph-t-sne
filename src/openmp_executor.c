@@ -54,6 +54,6 @@ int openmp_executor_init(int threads, openmp_executor_t *context, executor_t *ex
         return -1;
     }
     context->threads=threads;
-    *executor=(executor_t){threads,context,dispatch};
+    *executor=(executor_t){.workers=threads,.context=context,.dispatch=dispatch};
     return 0;
 }

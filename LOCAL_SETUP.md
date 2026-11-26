@@ -85,8 +85,9 @@ Step 2 now computes attraction sequentially in `src/attraction.c` using
 the probabilities and the supplied coordinates. Step 3 now builds an
 adaptive quadtree, computes Barnes-Hut repulsion and Z, and assembles the
 full gradient sequentially. Step 4 adds Pthreads for all computational phases,
-validated on k49. Step 5 adds OpenMP, also validated on k49. The OpenCilk
-version is still pending.
+validated on k49. Step 5 adds OpenMP and step 6 adds OpenCilk, both validated
+on k49. All four versions now exist; the larger graphs, repeated performance
+measurements, analysis and final deliverables are still pending.
 Setup checks are not performance measurements for the report.
 
 Run the first step:
@@ -363,6 +364,78 @@ consulted for the team and worksharing semantics:
 [parallel](https://www.openmp.org/spec-html/5.2/openmpse57.html) and
 [worksharing loops](https://www.openmp.org/spec-html/5.2/openmpse66.html).
 
+## Step 6: OpenCilk
+
+```sh
+make step6
+```
+
+This builds with the local OpenCilk compiler and runs k49 with four workers.
+`make step6 THREADS=2` selects two. The Makefile sets `CILK_NWORKERS` before
+launching each process; initialization checks that the runtime count agrees
+with the requested count. Unlike OpenMP, this does not resize a worker team
+inside an existing process. For a direct invocation:
+
+```sh
+CILK_NWORKERS=4 ./build/opencilk data/k49_norm_10NN results/opencilk/k49-p4 4
+```
+
+Outputs are `results/opencilk/k49-p4-forces.csv`, `-check.txt` and
+`-timings.csv`. The force CSV contains beta, attraction, repulsion and
+gradient; the check file records global Z. Repeating the command replaces
+these files. This does not upload them to GitHub.
+
+`src/opencilk_executor.c` uses `cilk_for`, with one independent iteration
+per logical task. Initially there are at most eight tasks per worker.
+Each task processes a contiguous group of the shared kernel's chunks;
+the runtime schedules those tasks. This extra grouping differs from the
+Pthreads/OpenMP dynamic chunk scheduling and must be reported when comparing
+performance. Eight is provisional, not a tuned optimum.
+
+Each task owns a scratch slot, irrespective of which physical worker runs
+it. The shared executor now distinguishes physical `workers` from
+`scratch_slots`, and the probability/bounds/walk scratch arrays use the
+latter. Pthreads/OpenMP retain one slot per worker. This avoids using the
+deprecated Cilk worker-number API for memory ownership. All tasks complete
+at the implicit loop sync before the next phase or cleanup, even on error.
+Nested dispatch is rejected. Z still uses the same fixed block-order merge.
+
+All seven computational phases use this executor, including level-wise
+tree construction and bottom-up centers. There are still serial allocation,
+prefix and final merge operations as in the other parallel versions.
+Reading, comparison, saving and the explicit warm-up are outside phase
+timings; task dispatch and synchronization within phases are included.
+`Backend startup` measures our explicit initialization/warm-up, not full
+process startup. The serial comparison inside this executable is compiled
+with OpenCilk Clang 19.1.7; earlier executables use Apple Clang 21.0.0.
+Compiler differences must be controlled or disclosed in final benchmarks.
+
+Verified November 26, 2026:
+
+- `make test` passes all previous suites and OpenCilk with 1, 2, 4 and 8
+  workers. Tests cover exclusive task scratch, chunk coverage, nested-call
+  rejection, failure recovery, extreme index arithmetic, every numerical
+  phase, tree topology, exact/direct comparisons and degenerate coordinates.
+- A separate two-worker process rejects a request claiming four workers.
+- `make test-cilksan` reports **0 distinct races** on the small-graph suite.
+  Cilksan runs serially while checking logical parallel dependencies; this
+  is a race check, not a performance run or a proof for untested inputs.
+- Four-worker k49 passes the sequential and supplied-reference checks.
+  Its force CSV is byte-identical to the saved Pthreads/OpenMP CSVs:
+  SHA-256 `62ffb8381882a052f770c76532676596243287e176d17dd814e739723f11bc68`.
+  The differences from serial remain about 7e-15, below the 1e-12 tolerance;
+  reference repulsion error remains 0.763455%, and Z error 0.506812%.
+
+The existing SDK metadata warning is still emitted by the OpenCilk toolchain.
+The normal link also warns about the newer deployment target of Homebrew
+matio. The Cilksan link emits duplicate-rpath and input-verification warnings
+on this macOS/toolchain combination. They were not suppressed; executables
+run successfully. The race detector's result applies to the executed tests.
+
+Greek explanations and a short presentation example: `STEP6_OPENCILK_GUIDE.md`.
+Primary documentation: [OpenCilk getting started](https://www.opencilk.org/doc/users-guide/getting-started/)
+and [parallel constructs](https://www.opencilk.org/doc/users-guide/convert-a-c-program/).
+
 Keep separate timings for probability construction, attraction, quadtree
 construction, centers of mass, and the Barnes-Hut walk. Record predictions
 for coPapersDBLP before benchmarking its algorithm phases. Record genuine
@@ -422,6 +495,11 @@ For step 5, AI implemented the OpenMP executor, shared the CLI and test
 fixtures across backends, configured the existing libomp toolchain, and
 ran correctness/memory checks and the cross-backend CSV comparison. AI also
 wrote the OpenMP learning notes. No numerical defect was found in these tests.
+For step 6, AI implemented the OpenCilk task executor, separated task scratch
+slots from physical worker counts, added build/run targets and tests, checked
+all previous suites and the k49 CSV agreement, and wrote the Greek notes.
+The compiler flagged old `grainsize = 1` syntax; it was updated to
+`grainsize 1`. This was a syntax deprecation warning, not a numerical bug.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

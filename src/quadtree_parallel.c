@@ -99,22 +99,22 @@ static int reserve(quadtree_t *T, int64_t required) {
 int quadtree_build_work(const double *Y, int64_t n, int capacity, quadtree_t *T,
                         const executor_t *executor) {
     if (!executor) return quadtree_build(Y,n,capacity,T);
-    if (!T || !Y || n<1 || capacity<1 || work_workers(executor)<1 ||
+    if (!T || !Y || n<1 || capacity<1 || work_slots(executor)<1 ||
         (uint64_t)n>SIZE_MAX/(2*sizeof(double)) ||
         (uint64_t)n>SIZE_MAX/sizeof(int64_t)) return -1;
     *T=(quadtree_t){.Y=Y,.n=n,.leaf_capacity=capacity,.level_ordered=1};
-    int workers=work_workers(executor), result=-1;
-    bounds_t *bounds=malloc((size_t)workers*sizeof(*bounds));
+    int slots=work_slots(executor), result=-1;
+    bounds_t *bounds=malloc((size_t)slots*sizeof(*bounds));
     int64_t *scratch=malloc((size_t)n*sizeof(*scratch));
     split_plan_t *plans=NULL;
     T->order=malloc((size_t)n*sizeof(*T->order));
     T->rank=malloc((size_t)n*sizeof(*T->rank));
     if (!bounds || !scratch || !T->order || !T->rank) goto cleanup;
-    for (int w=0; w<workers; ++w) bounds[w]=(bounds_t){INFINITY,-INFINITY,INFINITY,-INFINITY};
+    for (int w=0; w<slots; ++w) bounds[w]=(bounds_t){INFINITY,-INFINITY,INFINITY,-INFINITY};
     tree_job_t job={.T=T,.bounds=bounds,.scratch=scratch};
     if (work_run(executor,n,1024,bounds_rows,&job)) goto cleanup;
     bounds_t b=bounds[0];
-    for (int w=1; w<workers; ++w) {
+    for (int w=1; w<slots; ++w) {
         b.xmin=fmin(b.xmin,bounds[w].xmin); b.xmax=fmax(b.xmax,bounds[w].xmax);
         b.ymin=fmin(b.ymin,bounds[w].ymin); b.ymax=fmax(b.ymax,bounds[w].ymax);
     }

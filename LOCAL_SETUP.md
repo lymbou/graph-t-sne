@@ -85,7 +85,8 @@ Step 2 now computes attraction sequentially in `src/attraction.c` using
 the probabilities and the supplied coordinates. Step 3 now builds an
 adaptive quadtree, computes Barnes-Hut repulsion and Z, and assembles the
 full gradient sequentially. Step 4 adds Pthreads for all computational phases,
-validated on k49. OpenMP and OpenCilk versions are still pending.
+validated on k49. Step 5 adds OpenMP, also validated on k49. The OpenCilk
+version is still pending.
 Setup checks are not performance measurements for the report.
 
 Run the first step:
@@ -272,6 +273,96 @@ the saved work. Do not claim every phase became faster or infer final
 speedups from one run. Scheduling/leaf tuning and scaling experiments remain.
 See `STEP4_PTHREADS_GUIDE.md` for Greek learning notes.
 
+## OpenMP: step 5
+
+```sh
+make step5
+```
+
+This compiles and runs the OpenMP implementation with four computational
+threads, checks it against a fresh sequential solution and the supplied
+reference, and saves `results/openmp/k49-p4-forces.csv`, `-check.txt` and
+`-timings.csv`. Repeating replaces these check-run files. To change the
+count use `make step5 THREADS=2`. Full CLI:
+
+```sh
+./build/openmp data/k49_norm_10NN results/openmp/k49-p4 4 16 0.5
+```
+
+On this Mac, Apple Clang uses the existing Homebrew libomp with
+`-Xpreprocessor -fopenmp -isystem /opt/homebrew/opt/libomp/include`, the
+library search path, an rpath and `-lomp`. The Makefile discovers the libomp
+prefix with Homebrew; `OMP_PREFIX`, `OMP_CFLAGS` and `OMP_LIBS` are overridable.
+On Linux it defaults to `-fopenmp` for compiling/linking (not tested here).
+The first build reported pedantic C11 enum-range warnings inside libomp's
+own `omp.h`; marking that third-party include directory as a system include
+resolved those diagnostics without disabling warnings for project code.
+No dependencies needed installation for this step.
+
+`src/openmp_executor.c` implements the same synchronous work interface as
+Pthreads, using an OpenMP parallel region and a `for schedule(dynamic,1)`
+over algorithmic chunks. A chunk still contains the same number of rows or
+cells as the Pthreads version. The thread ID selects private scratch;
+outputs remain disjoint. Error flags use a bitwise-OR OpenMP reduction.
+The parallel region's implicit final barrier waits for every callback,
+including after a callback error. Nested dispatches are rejected even in an
+inactive one-thread region, to prevent scratch-ID reuse.
+
+All seven computational phases in `src/solver.c` use this executor, including
+tree construction, centers, global normalization and gradient assembly.
+The geometric tree, kernels, chunk sizes and deterministic Z block merge
+are shared with Pthreads. OpenMP does not call our Pthreads pool. The main
+thread participates as thread 0 in each OpenMP team; four means four total
+computational threads, whereas the Pthreads main thread coordinates outside
+its four workers. OpenMP team management replaces our manual mutex/condition
+variable scheduling. Entering/leaving each region is included in phase time.
+
+Initialization disables dynamic team shrinking, warms the runtime and
+verifies the requested size. Each dispatch verifies it again; a runtime
+limit cannot silently turn a claimed four-thread run into two threads.
+Reading, comparison, output and the initial runtime warm-up are outside
+phase timings. The warm-up is printed as `Backend startup`. As with previous
+steps, saved timings are one correctness run, not a speedup experiment.
+
+The comparison and CSV code previously in `src/pthreads_main.c` now lives
+in `src/parallel_cli.c`, used by both small entry points. The numerical test
+fixtures now live in `tests/parallel_checks.h`; both backends run the same
+cases, with additional OpenMP-specific checks in `tests/test_openmp.c`.
+
+Verified November 26, 2026:
+
+- `make test` passes all earlier tests and OpenMP tests with 1, 2, 4 and 8
+  threads, including actual OpenMP team/ID checks, failure recovery, nested
+  rejection, small/exact/degenerate trees, direct sums and block reductions.
+- A separate `OMP_THREAD_LIMIT=2` test correctly rejects a request for four
+  threads. Its runtime warning is expected and belongs to this negative test.
+- The OpenMP suite passes AddressSanitizer and UndefinedBehaviorSanitizer.
+  We have not claimed an OpenMP ThreadSanitizer result.
+- k49 with four threads passes sequential and reference checks. The saved
+  force CSV is byte-identical to the committed four-thread Pthreads CSV;
+  beta/attraction exactly match serial and repulsion/Z/gradient differ only
+  at about 7e-15, below 1e-12. The tree and walk counters match too.
+- The refactored Pthreads executable still passes on k49; its existing saved
+  results were preserved.
+
+Reproduce the OpenMP sanitizer suite:
+
+```sh
+cc -Istarter -Isrc -O1 -g -std=c11 -Wall -Wextra -Wpedantic \
+  -Xpreprocessor -fopenmp -isystem /opt/homebrew/opt/libomp/include \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  tests/test_openmp.c src/openmp_executor.c src/probabilities.c src/attraction.c \
+  src/quadtree.c src/quadtree_parallel.c src/repulsion.c src/solver.c \
+  -L/opt/homebrew/opt/libomp/lib -Wl,-rpath,/opt/homebrew/opt/libomp/lib \
+  -lomp -lm -o build/test-openmp-sanitize
+./build/test-openmp-sanitize
+```
+
+Greek explanations: `STEP5_OPENMP_GUIDE.md`. Primary OpenMP documentation
+consulted for the team and worksharing semantics:
+[parallel](https://www.openmp.org/spec-html/5.2/openmpse57.html) and
+[worksharing loops](https://www.openmp.org/spec-html/5.2/openmpse66.html).
+
 Keep separate timings for probability construction, attraction, quadtree
 construction, centers of mass, and the Barnes-Hut walk. Record predictions
 for coPapersDBLP before benchmarking its algorithm phases. Record genuine
@@ -327,6 +418,10 @@ pool and parallel tree builder, and wrote the comparison driver, tests and
 learning notes. A first compile caught a missing `<stddef.h>` include for
 NULL in the attraction wrapper; it was added and tests rerun. This is a
 build error, not a demonstrated numerical/concurrency bug case study.
+For step 5, AI implemented the OpenMP executor, shared the CLI and test
+fixtures across backends, configured the existing libomp toolchain, and
+ran correctness/memory checks and the cross-backend CSV comparison. AI also
+wrote the OpenMP learning notes. No numerical defect was found in these tests.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

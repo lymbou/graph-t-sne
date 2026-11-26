@@ -6,12 +6,21 @@ MATIO_LIBS := $(shell pkg-config --libs matio 2>/dev/null || echo -lmatio)
 THREADS ?= 4
 CORE_SOURCES = src/probabilities.c src/attraction.c src/quadtree.c src/quadtree_parallel.c src/repulsion.c src/solver.c
 CORE_HEADERS = src/probabilities.h src/attraction.h src/quadtree.h src/repulsion.h src/solver.h src/work.h starter/data.h
+ifeq ($(shell uname -s),Darwin)
+OMP_PREFIX ?= $(shell brew --prefix libomp 2>/dev/null)
+OMP_CFLAGS ?= -Xpreprocessor -fopenmp -isystem $(OMP_PREFIX)/include
+OMP_LIBS ?= -L$(OMP_PREFIX)/lib -Wl,-rpath,$(OMP_PREFIX)/lib -lomp
+else
+OMP_CFLAGS ?= -fopenmp
+OMP_LIBS ?= -fopenmp
+endif
 
-.PHONY: probabilities attraction repulsion pthreads step1 step2 step3 step4 test
+.PHONY: probabilities attraction repulsion pthreads openmp step1 step2 step3 step4 step5 test test-openmp
 probabilities: build/probabilities
 attraction: build/attraction
 repulsion: build/repulsion
 pthreads: build/pthreads
+openmp: build/openmp
 
 build:
 	mkdir -p build
@@ -37,12 +46,19 @@ step3: build/repulsion
 	mkdir -p results/step3
 	./build/repulsion data/k49_norm_10NN results/step3/k49
 
-build/pthreads: src/pthreads_main.c src/pthread_pool.c src/pthread_pool.h $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(MATIO_CFLAGS) -pthread src/pthreads_main.c src/pthread_pool.c $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) -lm -o $@
+build/pthreads: src/pthreads_main.c src/pthread_pool.c src/pthread_pool.h src/parallel_cli.c src/parallel_cli.h $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(MATIO_CFLAGS) -pthread src/pthreads_main.c src/pthread_pool.c src/parallel_cli.c $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) -lm -o $@
 
 step4: build/pthreads
 	mkdir -p results/pthreads
 	./build/pthreads data/k49_norm_10NN results/pthreads/k49-p$(THREADS) $(THREADS)
+
+build/openmp: Makefile src/openmp_main.c src/openmp_executor.c src/openmp_executor.h src/parallel_cli.c src/parallel_cli.h $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OMP_CFLAGS) $(MATIO_CFLAGS) src/openmp_main.c src/openmp_executor.c src/parallel_cli.c $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) $(OMP_LIBS) -lm -o $@
+
+step5: build/openmp
+	mkdir -p results/openmp
+	./build/openmp data/k49_norm_10NN results/openmp/k49-p$(THREADS) $(THREADS)
 
 build/test-probabilities: tests/test_probabilities.c src/probabilities.c src/probabilities.h src/work.h starter/data.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_probabilities.c src/probabilities.c -lm -o $@
@@ -53,10 +69,17 @@ build/test-attraction: tests/test_attraction.c src/attraction.c src/attraction.h
 build/test-repulsion: tests/test_repulsion.c src/quadtree.c src/quadtree.h src/repulsion.c src/repulsion.h src/attraction.c src/attraction.h src/probabilities.h src/work.h starter/data.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_repulsion.c src/quadtree.c src/repulsion.c src/attraction.c -lm -o $@
 
-build/test-pthreads: tests/test_pthreads.c src/pthread_pool.c src/pthread_pool.h $(CORE_SOURCES) $(CORE_HEADERS) | build
+build/test-pthreads: tests/test_pthreads.c tests/parallel_checks.h src/pthread_pool.c src/pthread_pool.h $(CORE_SOURCES) $(CORE_HEADERS) | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -pthread tests/test_pthreads.c src/pthread_pool.c $(CORE_SOURCES) -lm -o $@
 
-test: build/test-probabilities build/test-attraction build/test-repulsion build/test-pthreads
+build/test-openmp: Makefile tests/test_openmp.c tests/parallel_checks.h src/openmp_executor.c src/openmp_executor.h $(CORE_SOURCES) $(CORE_HEADERS) | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OMP_CFLAGS) tests/test_openmp.c src/openmp_executor.c $(CORE_SOURCES) $(OMP_LIBS) -lm -o $@
+
+test-openmp: build/test-openmp
+	./build/test-openmp
+	OMP_THREAD_LIMIT=2 ./build/test-openmp --expect-thread-limit
+
+test: build/test-probabilities build/test-attraction build/test-repulsion build/test-pthreads test-openmp
 	./build/test-probabilities
 	./build/test-attraction
 	./build/test-repulsion

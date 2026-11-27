@@ -89,7 +89,9 @@ validated on k49. Step 5 adds OpenMP and step 6 adds OpenCilk, both validated
 on k49. All four versions now exist. Step 7 has completed repeated thread
 scaling on k49; step 8 has completed leaf-capacity measurements. Step 9
 has completed the parallel direct-sum/Barnes-Hut comparison on k49 and
-nested subsets. Larger graphs, further analysis and final deliverables remain.
+nested subsets. Step 10 has completed matched leaf=4 profiling on k49 and Amazon.
+coPapers measurements must wait until phase-time predictions are recorded.
+Further analysis and final deliverables remain.
 Setup checks are not performance measurements for the report.
 
 Run the first step:
@@ -626,6 +628,84 @@ direct is about 0.8045%, and the Z error about 0.5155%, in all three backends.
 These ratios compare algorithms at equal worker count, not parallel speedup
 over a serial baseline. Min/max timings remain in the saved CSV summaries.
 
+## Step 10: matched graph profiles before predicting coPapers
+
+`make step10` runs k49 and then com-Amazon at leaf=4 and theta=0.5,
+with five repeats, serial baselines per compiler/backend and parallel
+workers 1, 2, 4 and 8. k49 is repeated because step 7 used leaf=16; the
+new runs keep parameters matched for cross-graph comparison. Existing
+experiments are preserved in their original directories. The default
+step-7 and step-8 commands retain their previous settings.
+
+`scripts/benchmark.py` now accepts explicitly validated k49/Amazon graph
+choices, a fixed leaf capacity, and optional strict profiling and saved
+solutions. coPapers is deliberately not an accepted graph choice yet.
+The shared C CLI's `--profile-benchmark` mode records all phase timings,
+per-run tree/walk/accuracy metrics and probability uniform/capped counts.
+It optionally writes the final checked force arrays outside timers. The
+numerical kernels and executors are unchanged. The strict reference checks
+remain active; unlike the diagnostic leaf sweep, profiles reject inaccurate
+approximation results. Amazon requires beta/attraction errors <=1e-12.
+
+Each graph produces 675 timing rows and 75 metric rows, plus 135 timing
+summary rows and 15 work-profile rows. The serial Pthreads-compiler solution
+and the p=4 solution from each parallel backend are saved as gzip CSVs.
+`scripts/graph_results.py` verifies lossless compression before removing
+generated uncompressed copies, validates all node IDs and finite components,
+and checks normalized cross-implementation beta/force/gradient errors and Z
+to 1e-12. Cross-case tree/work counts and Z must agree as well. Reading,
+validation, writing and compression are excluded from phase timings.
+
+The first Amazon correctness check passed with 334863 nodes, 925872 edges,
+leaf=4 and theta=0.5: normalized repulsion error about 0.812643%, Z error
+about 0.483076%, beta error zero and attraction error about 1.94e-15.
+It recorded 225179 cells, 155147 leaves, depth 20 and 557 oversized leaves;
+guarded leaves are allowed and handled directly. The guide is
+`STEP10_AMAZON_GUIDE.md`. No coPapers algorithm phase has been run.
+
+Verified November 27, 2026: `make test-graphs test-direct` passes 18 analysis
+and validation tests, including graph-specific dimensions, uniform-row
+checks, archive byte recovery, saved-array disagreement detection and the
+coPapers CLI exclusion. One-repetition end-to-end checks complete all 15
+cases on each graph under `build/k49-profile-smoke-step10` and
+`build/amazon-profile-smoke-step10`. Each smoke run saves 135 timing rows,
+15 metric rows and four validated compressed solutions. All cases and
+cross-implementation checks pass; source fingerprints match the tested
+implementation. These smoke timings are not final measurement evidence.
+The old benchmark and leaf-benchmark routes also pass a k49 regression;
+a theta=2 diagnostic is rejected by the new strict profile mode as intended.
+No numerical defect was exposed by these checks.
+
+The student completed both five-repetition runs:
+
+- `results/benchmarks/k49-20261127-222456-688292`
+- `results/benchmarks/com-Amazon-20261127-222523-349492`
+
+All 15 cases per graph pass. Before upload, raw timing/metric completeness,
+recomputed summaries, source/data hashes and the four saved force archives
+per graph were verified. These are the final step-10 measurements, separate
+from the smoke runs. At four workers, median total phase times (ms) are
+66.311 / 685.333 for Pthreads, 65.774 / 645.718 for OpenMP and
+65.944 / 643.227 for OpenCilk, listing k49 / Amazon respectively.
+At eight workers Amazon takes 588.685, 556.673 and 586.281 ms respectively.
+The Barnes-Hut walk dominates Amazon; for OpenMP at four workers its median
+is 605.080 ms, versus 40.516 ms on k49. Probability construction is similar
+(25.598 versus 23.210 ms), with all Amazon rows uniform and beta=0.
+Reference repulsion/Z errors remain below 1% on both graphs.
+
+Efficiencies above 100% relative to the sequential baseline should not be
+interpreted as CPU utilization: the parallel implementation with one worker
+is already faster than the sequential implementation on Amazon. The saved
+`scaling_vs_parallel_p1` field separates scaling from that baseline difference.
+Timing ranges are retained; these measurements alone do not isolate the
+hardware/cache causes of the baseline difference.
+
+Next, record per-phase coPapers predictions from these two graphs before
+measuring it. Remaining work also
+includes graph/phase analysis and plots, an actual bug or slow-code case
+with evidence and a fix, the four-page report with AI disclosure, and the
+five-slide live presentation (at most four minutes) with code preparation.
+
 The personal private repository is https://github.com/lymbou/graph-t-sne,
 created from the professor's template. The first code and results were
 uploaded through GitHub's web interface. The local checkout is now aligned
@@ -703,6 +783,12 @@ results are kept separate from the student's five-repetition measurements.
 The student ran the full experiment; AI explained its table and crossover
 brackets, checked the saved raw data and summaries, and prepared the upload
 of steps 8 and 9 together. No new numerical bug was found during these checks.
+For step 10, AI generalized the measurement driver for Amazon, added strict
+profiling and lossless solution archives, prepared cross-implementation
+checks and learning notes, and kept coPapers excluded until predictions
+are recorded. No numerical kernel was modified at this step.
+The student completed the five-repetition profiles; AI explained the actual
+tables, checked the complete saved data and prepared the GitHub upload.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

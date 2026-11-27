@@ -1,0 +1,21 @@
+com-Amazon thread scaling: median SUM OF PHASE TIMES (not end-to-end time)
+Backend      workers   serial ms   parallel ms   speedup   efficiency
+pthreads           1    2776.633      2320.995     1.20x      119.6%
+pthreads           2    2776.633      1210.983     2.29x      114.6%
+pthreads           4    2776.633       685.333     4.05x      101.3%
+pthreads           8    2776.633       588.685     4.72x       59.0%
+openmp             1    2764.340      2319.342     1.19x      119.2%
+openmp             2    2764.340      1214.282     2.28x      113.8%
+openmp             4    2764.340       645.718     4.28x      107.0%
+openmp             8    2764.340       556.673     4.97x       62.1%
+opencilk           1    2757.570      2299.793     1.20x      119.9%
+opencilk           2    2757.570      1192.754     2.31x      115.6%
+opencilk           4    2757.570       643.227     4.29x      107.2%
+opencilk           8    2757.570       586.281     4.70x       58.8%
+
+Speedup = median serial time / median parallel time.
+Each backend uses its own serial baseline from the SAME executable.
+Apple Clang and OpenCilk Clang differ; compare complete implementations.
+summary.csv also gives per-phase times, min/max and scaling vs parallel p=1.
+Leaf=4, theta=0.5 | max reference errors: Frep 0.812643%, Z 0.483076%
+Per-phase times: summary.csv; tree/work counters: phase-profile.csv; all checks PASS.

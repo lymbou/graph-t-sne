@@ -25,7 +25,7 @@ endif
 CILK_CC ?= $(OPENCILK_ROOT)/bin/clang
 CILK_FLAGS ?= -fopencilk
 
-.PHONY: probabilities attraction repulsion pthreads openmp opencilk step1 step2 step3 step4 step5 step6 step7 step8 step9 test test-openmp test-opencilk test-cilksan test-benchmark test-leaves test-direct
+.PHONY: probabilities attraction repulsion pthreads openmp opencilk step1 step2 step3 step4 step5 step6 step7 step8 step9 step10 test test-openmp test-opencilk test-cilksan test-benchmark test-leaves test-direct test-graphs
 probabilities: build/probabilities
 attraction: build/attraction
 repulsion: build/repulsion
@@ -88,6 +88,14 @@ step8:
 # Use the common capacity chosen after step 8; preserve historical defaults.
 step9:
 	$(PYTHON) -B scripts/direct_benchmark.py --workers $(THREADS) --repeats $(BENCH_REPEATS) --leaf 4
+
+# Matched parameters for the two graphs available BEFORE the coPapers prediction.
+step10:
+	$(PYTHON) -B scripts/benchmark.py --graph k49_norm_10NN --leaf 4 --profile --save-forces --repeats $(BENCH_REPEATS)
+	$(PYTHON) -B scripts/benchmark.py --graph com-Amazon --leaf 4 --profile --save-forces --repeats $(BENCH_REPEATS)
+
+test-graphs: test-leaves
+	$(PYTHON) -B tests/test_graph_results.py
 
 test-direct:
 	$(PYTHON) -B tests/test_direct_analysis.py

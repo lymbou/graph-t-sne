@@ -1,0 +1,601 @@
+{
+  "status": "complete",
+  "started_at": "2026-11-27T20:24:56.733866+00:00",
+  "display_timezone": "Europe/Athens",
+  "graph": "data/k49_norm_10NN",
+  "repetitions": 5,
+  "graph_dimensions": {
+    "n": 38547,
+    "nnz": 618158,
+    "u": 10.0
+  },
+  "profile_metrics": true,
+  "save_forces": true,
+  "warmups_per_case": 1,
+  "experiment": "threads",
+  "leaf_capacities": [
+    4
+  ],
+  "theta": 0.5,
+  "workers": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "order_seed": 20261127,
+  "case_order": [
+    [
+      "openmp",
+      "parallel",
+      2,
+      4
+    ],
+    [
+      "openmp",
+      "serial",
+      1,
+      4
+    ],
+    [
+      "openmp",
+      "parallel",
+      1,
+      4
+    ],
+    [
+      "opencilk",
+      "parallel",
+      8,
+      4
+    ],
+    [
+      "opencilk",
+      "serial",
+      1,
+      4
+    ],
+    [
+      "pthreads",
+      "parallel",
+      1,
+      4
+    ],
+    [
+      "pthreads",
+      "parallel",
+      4,
+      4
+    ],
+    [
+      "opencilk",
+      "parallel",
+      1,
+      4
+    ],
+    [
+      "opencilk",
+      "parallel",
+      4,
+      4
+    ],
+    [
+      "pthreads",
+      "parallel",
+      2,
+      4
+    ],
+    [
+      "openmp",
+      "parallel",
+      4,
+      4
+    ],
+    [
+      "opencilk",
+      "parallel",
+      2,
+      4
+    ],
+    [
+      "pthreads",
+      "parallel",
+      8,
+      4
+    ],
+    [
+      "openmp",
+      "parallel",
+      8,
+      4
+    ],
+    [
+      "pthreads",
+      "serial",
+      1,
+      4
+    ]
+  ],
+  "revision": {
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "returncode": 0,
+    "output": "d6a2b0f6bd8cc0cbb6b76c02eb6ad912620ccdcc"
+  },
+  "working_tree_before_run": {
+    "command": [
+      "git",
+      "status",
+      "--short"
+    ],
+    "returncode": 0,
+    "output": "M LOCAL_SETUP.md\n M Makefile\n M scripts/benchmark.py\n M scripts/leaf_analysis.py\n M src/parallel_cli.c\n M tests/test_benchmark.py\n?? STEP10_AMAZON_GUIDE.md\n?? scripts/graph_results.py\n?? tests/test_graph_results.py"
+  },
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "logical_cpus": 8,
+  "runtime_environment_inherited": {},
+  "method": "Separate processes; one excluded warm-up then consecutive repetitions; one case at a time, seeded shuffled case order; same-executable serial oracle; all results validated outside timers; median of per-run totals.",
+  "timing_scope": "Phase times exclude file I/O, validation, output, initial runtime warm-up and outer output allocation/free. Allocations inside kernels and their dispatch/synchronization are included. solve_wall includes outer allocation but excludes freeing returned solution arrays.",
+  "cases": [
+    {
+      "order": 1,
+      "backend": "openmp",
+      "mode": "parallel",
+      "workers": 2,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/openmp",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/openmp-parallel-p2",
+        "parallel",
+        "2",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "2",
+      "validation": "PASS"
+    },
+    {
+      "order": 2,
+      "backend": "openmp",
+      "mode": "serial",
+      "workers": 1,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/openmp",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/openmp-serial-p1",
+        "serial",
+        "1",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "1",
+      "validation": "PASS"
+    },
+    {
+      "order": 3,
+      "backend": "openmp",
+      "mode": "parallel",
+      "workers": 1,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/openmp",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/openmp-parallel-p1",
+        "parallel",
+        "1",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "1",
+      "validation": "PASS"
+    },
+    {
+      "order": 4,
+      "backend": "opencilk",
+      "mode": "parallel",
+      "workers": 8,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/opencilk",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/opencilk-parallel-p8",
+        "parallel",
+        "8",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "8",
+      "validation": "PASS"
+    },
+    {
+      "order": 5,
+      "backend": "opencilk",
+      "mode": "serial",
+      "workers": 1,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/opencilk",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/opencilk-serial-p1",
+        "serial",
+        "1",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "1",
+      "validation": "PASS"
+    },
+    {
+      "order": 6,
+      "backend": "pthreads",
+      "mode": "parallel",
+      "workers": 1,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/pthreads",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/pthreads-parallel-p1",
+        "parallel",
+        "1",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "1",
+      "validation": "PASS"
+    },
+    {
+      "order": 7,
+      "backend": "pthreads",
+      "mode": "parallel",
+      "workers": 4,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/pthreads",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/pthreads-parallel-p4",
+        "parallel",
+        "4",
+        "5",
+        "4",
+        "0.5",
+        "save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "4",
+      "validation": "PASS"
+    },
+    {
+      "order": 8,
+      "backend": "opencilk",
+      "mode": "parallel",
+      "workers": 1,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/opencilk",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/opencilk-parallel-p1",
+        "parallel",
+        "1",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "1",
+      "validation": "PASS"
+    },
+    {
+      "order": 9,
+      "backend": "opencilk",
+      "mode": "parallel",
+      "workers": 4,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/opencilk",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/opencilk-parallel-p4",
+        "parallel",
+        "4",
+        "5",
+        "4",
+        "0.5",
+        "save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "4",
+      "validation": "PASS"
+    },
+    {
+      "order": 10,
+      "backend": "pthreads",
+      "mode": "parallel",
+      "workers": 2,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/pthreads",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/pthreads-parallel-p2",
+        "parallel",
+        "2",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "2",
+      "validation": "PASS"
+    },
+    {
+      "order": 11,
+      "backend": "openmp",
+      "mode": "parallel",
+      "workers": 4,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/openmp",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/openmp-parallel-p4",
+        "parallel",
+        "4",
+        "5",
+        "4",
+        "0.5",
+        "save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "4",
+      "validation": "PASS"
+    },
+    {
+      "order": 12,
+      "backend": "opencilk",
+      "mode": "parallel",
+      "workers": 2,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/opencilk",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/opencilk-parallel-p2",
+        "parallel",
+        "2",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "2",
+      "validation": "PASS"
+    },
+    {
+      "order": 13,
+      "backend": "pthreads",
+      "mode": "parallel",
+      "workers": 8,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/pthreads",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/pthreads-parallel-p8",
+        "parallel",
+        "8",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "8",
+      "validation": "PASS"
+    },
+    {
+      "order": 14,
+      "backend": "openmp",
+      "mode": "parallel",
+      "workers": 8,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/openmp",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/openmp-parallel-p8",
+        "parallel",
+        "8",
+        "5",
+        "4",
+        "0.5",
+        "no-save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "8",
+      "validation": "PASS"
+    },
+    {
+      "order": 15,
+      "backend": "pthreads",
+      "mode": "serial",
+      "workers": 1,
+      "leaf_capacity": 4,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/pthreads",
+        "--profile-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/benchmarks/k49-20261127-222456-688292/raw/pthreads-serial-p1",
+        "serial",
+        "1",
+        "5",
+        "4",
+        "0.5",
+        "save"
+      ],
+      "approximation_quality_pass": true,
+      "CILK_NWORKERS": "1",
+      "validation": "PASS"
+    }
+  ],
+  "leaf_capacity": 4,
+  "quality_rule": "All repeated solves must agree with their serial oracle and supplied reference; strict 1% repulsion/Z checks. Tree metrics and Z also agree across cases.",
+  "saved_solutions": [
+    {
+      "backend": "pthreads",
+      "mode": "parallel",
+      "workers": 4,
+      "file": "raw/pthreads-parallel-p4-forces.csv.gz",
+      "sha256": "4b5371d51e1b50b313eb58ebd4f3759a35b5dee769aff072d6896ba143a38230",
+      "Z": "73749863.866583273"
+    },
+    {
+      "backend": "opencilk",
+      "mode": "parallel",
+      "workers": 4,
+      "file": "raw/opencilk-parallel-p4-forces.csv.gz",
+      "sha256": "4b5371d51e1b50b313eb58ebd4f3759a35b5dee769aff072d6896ba143a38230",
+      "Z": "73749863.866583273"
+    },
+    {
+      "backend": "openmp",
+      "mode": "parallel",
+      "workers": 4,
+      "file": "raw/openmp-parallel-p4-forces.csv.gz",
+      "sha256": "4b5371d51e1b50b313eb58ebd4f3759a35b5dee769aff072d6896ba143a38230",
+      "Z": "73749863.866583273"
+    },
+    {
+      "backend": "pthreads",
+      "mode": "serial",
+      "workers": 1,
+      "file": "raw/pthreads-serial-p1-forces.csv.gz",
+      "sha256": "5a4da5b0d6d79da67720954d298628871b72014023d26b992015ef87e334a4ab",
+      "Z": "73749863.866583064"
+    }
+  ],
+  "hardware": {
+    "command": [
+      "sysctl",
+      "machdep.cpu.brand_string",
+      "hw.physicalcpu",
+      "hw.logicalcpu",
+      "hw.memsize",
+      "hw.perflevel0.physicalcpu",
+      "hw.perflevel1.physicalcpu"
+    ],
+    "returncode": 0,
+    "output": "machdep.cpu.brand_string: Apple M1\nhw.physicalcpu: 8\nhw.logicalcpu: 8\nhw.memsize: 8589934592\nhw.perflevel0.physicalcpu: 4\nhw.perflevel1.physicalcpu: 4"
+  },
+  "power_at_start": {
+    "command": [
+      "pmset",
+      "-g",
+      "batt"
+    ],
+    "returncode": 0,
+    "output": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=37486691)\t100%; charged; 0:00 remaining present: true"
+  },
+  "power_settings": {
+    "command": [
+      "pmset",
+      "-g",
+      "custom"
+    ],
+    "returncode": 0,
+    "output": "Battery Power:\n Sleep On Power Button 1\n lowpowermode         0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         60\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n tcpkeepalive         1\n disksleep            10\nAC Power:\n Sleep On Power Button 1\n lowpowermode         0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         60\n womp                 0\n networkoversleep     0\n sleep                0\n tcpkeepalive         1\n disksleep            10"
+  },
+  "source_sha256": {
+    "Makefile": "8840b2a680d1609d75bd48bfa48598100999ae4bad729cf2343aaa4e0e3c54cb",
+    "scripts/benchmark.py": "c8cecd7cf2b6373ac00ea1565a1eb8a3d822b9d7f04adaa9375252fd34ccc080",
+    "scripts/direct_analysis.py": "65a001fa65dbb417901fbfa90025b43754c3c47afc93fbd2b5b1d14f189fe778",
+    "scripts/direct_benchmark.py": "8101fa9a32ab0442f53b68ed32ccb04a46d8d267dc68c13fe8cdd538bb5fa102",
+    "scripts/graph_results.py": "2a0100dfb14d84b256952e9e934c6426346035bdc1331023d9eba2001afaefb7",
+    "scripts/leaf_analysis.py": "3a4acb45a68ad2b408c385282b2e0b1d29561b69e5e1751e1b8fb175798ae975",
+    "src/attraction.c": "ff4be18d62a44847da5db0b18aa8d51db05584ff02dbb7a5d10ea4641ee9ce5c",
+    "src/attraction.h": "0e3c4c72ff65133e91668c005beb5f2c750571dcf492dfddf32c552fa7ca6e44",
+    "src/direct_cli.c": "def18784e390c8c767fa5c23f1b382e68a612480d2c69847c4c5adc0142a0e39",
+    "src/direct_cli.h": "b5e79f96e3679b96b7fc868b44a620bee96dd21b2bd0e74fd5ed47c9a6ed4eeb",
+    "src/opencilk_executor.c": "c42254526da116ae590cdb60143129ce7d39126227c7ca90daf43a4d59e85eb4",
+    "src/opencilk_executor.h": "470471156445740fe0ebc59b19923aef72d71d654730b9e3bffe89b9115fc7b4",
+    "src/opencilk_main.c": "6debf1025a081224989dfe18cc8ae3d1649a89594926f73b7d9db61b1f4d5641",
+    "src/openmp_executor.c": "13d9c7d2938a6ad8545963cb7c01f0d963d257a4f02abdec95dac9ef2b3f673d",
+    "src/openmp_executor.h": "9ca3dedf34233f08d8c22c28742a977d4a3c89a77e6f13f475bab14df7a76445",
+    "src/openmp_main.c": "bcdd696f5bc293a41bf828d0d79a63907db524030c6d871b32d649285c3b82d6",
+    "src/parallel_cli.c": "f8aca34b40f949dfc23e9bc4171e57e6ec3b43c0badeb9a7bb54aa2691485756",
+    "src/parallel_cli.h": "a78a71a0006da6960310ebac74c16c48be14e6c673f66b00b63aa969ef807aec",
+    "src/probabilities.c": "3db82c064c5a8aefb93c4bd3217e87c92fe7e11c6a4de240f4bbd52adcf610e1",
+    "src/probabilities.h": "7013aa7bfa792e2a663d7468bbc3dc5b0eaba6345f392e2043796b83124ed139",
+    "src/pthread_pool.c": "e8449dea0f72ced03bd3ed36d8fb6ad2fa3e3f8842f1424246520886401d4a0f",
+    "src/pthread_pool.h": "57aa032ade2214d477c87785e6628ce88fd908a93714c5b179c6e86fca53396a",
+    "src/pthreads_main.c": "6a337714a69ca551fdd6fb285b63da49c65427ad35b0ae561a6bddd13a4d4df6",
+    "src/quadtree.c": "52badcbdb787aa57a456d33554248927ef17beec518681dc0ce8c749ed837573",
+    "src/quadtree.h": "b2ab888e98b0e4b8baacd46e7b20f61ed15fa70373542f8740a74f128e593793",
+    "src/quadtree_parallel.c": "df8e3ca696e2ad10f70d52953ab83d01787e2d400ad6192ac65a47110cf39c69",
+    "src/repulsion.c": "deb144930dc67f6582c19471b0a828fc1add625899027662705fcf219db1edd5",
+    "src/repulsion.h": "0c2c14f1602475001ce1d0fab0d17ff6aa38742dfbd2a6446a5b79c33747a6ef",
+    "src/solver.c": "0fd48e0481261eaffe7a38df7df2a034a6ef465ff003fb0ac4f2ed651b7f43cc",
+    "src/solver.h": "05ebb6b3d50fcd1ece631b92680b1160208347220390e27f459e3e0f537e7e59",
+    "src/step1.c": "55e0c10d10065cd95b9aab59960dca68fd41cd13b1f2682be6e63ec4035e10ab",
+    "src/step2.c": "3cbf97fa8b3c0cccbb6920701a4e917b5b391582ed4aea6defa12341da36fcd9",
+    "src/step3.c": "6aa1cd937102803b6eeefb3369f9122fa748f4f935865c7ec76d6283a536ae86",
+    "src/work.h": "31087d9bd4fea3ddee6c7307e8cdc1fa1cab55a66e74ca9ad881b7fd8b6ea748",
+    "starter/data.c": "52685f881a0103a2d3017dcbbac4bdbb8917a6623396d902d46480a9fcb4b424",
+    "starter/data.h": "1d6260da801ac1a59187dace35150ce841216d4eb833534e4c1e5b0588f3e5be",
+    "starter/readdata.c": "7ab6a817139b43e1ed6482462602337f1235d39e206284ea1b5e54b438395f9e"
+  },
+  "data_sha256": {
+    "data/k49_norm_10NN.mat": "c6284c726a6a053f3480ac2f2abe32cbe41c10dc4232866661ac964b273d52b3",
+    "data/k49_norm_10NN-Y0.mat": "765570e1845594f6dae20f9d71bd911d0f8f58e8367ab2a19bf613aa74a34dc8",
+    "data/k49_norm_10NN-ref.mat": "340bc29377ab1f43f564ad4ef6a1ca2e9ba909db0da325a4fd84a68d749bf97a"
+  },
+  "binary_sha256": {
+    "pthreads": "74e856a32cbae2de627853ddae6946d07291c1c19c32d57aae0345e3738541b1",
+    "openmp": "ca08a99589f12fa0ff28c51b7d6989c5d00117444e9d9892b317ad802bbae1ed",
+    "opencilk": "ec9f7b3d8151d49e7bb84c69a6308b1f97f607bbfc9b8c7a6304c751c5c12fde"
+  },
+  "finished_at": "2026-11-27T20:25:23.206152+00:00",
+  "power_at_end": {
+    "command": [
+      "pmset",
+      "-g",
+      "batt"
+    ],
+    "returncode": 0,
+    "output": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=37486691)\t100%; charged; 0:00 remaining present: true"
+  }
+}

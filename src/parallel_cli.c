@@ -70,8 +70,7 @@ static FILE *output(const char *prefix, const char *suffix) {
     return f;
 }
 
-static int save(const char *prefix, int64_t n, int threads, int capacity, double theta,
-                const solution_t *s, const solution_t *serial, const char *report, const char *csv_name) {
+static int save_forces(const char *prefix, int64_t n, const solution_t *s) {
     FILE *f=output(prefix,"-forces.csv");
     if (!f) return -1;
     int failed=fprintf(f,"node,beta,Fattr_x,Fattr_y,Frep_x,Frep_y,gradient_x,gradient_y\n")<0;
@@ -80,10 +79,15 @@ static int save(const char *prefix, int64_t n, int threads, int capacity, double
             s->P.beta[i],s->attraction[2*i],s->attraction[2*i+1],s->repulsion[2*i],
             s->repulsion[2*i+1],s->gradient[2*i],s->gradient[2*i+1])<0) failed=1;
     if (fclose(f)) failed=1;
-    if (failed) return -1;
-    f=output(prefix,"-check.txt");
+    return failed ? -1 : 0;
+}
+
+static int save(const char *prefix, int64_t n, int threads, int capacity, double theta,
+                const solution_t *s, const solution_t *serial, const char *report, const char *csv_name) {
+    if (save_forces(prefix,n,s)) return -1;
+    FILE *f=output(prefix,"-check.txt");
     if (!f) return -1;
-    failed=fputs(report,f)==EOF;
+    int failed=fputs(report,f)==EOF;
     if (fclose(f)) failed=1;
     if (failed) return -1;
     f=output(prefix,"-timings.csv");
@@ -102,10 +106,13 @@ static int save(const char *prefix, int64_t n, int threads, int capacity, double
 /* Benchmark one configuration in its own process. Serial measurements never
  * initialize a parallel team: idle/spinning workers cannot compete with them.
  * The shell/Python driver randomizes the order of these separate processes. */
-static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backend, int leaf_sweep) {
-    if (argc!=8 || (strcmp(argv[3],"serial") && strcmp(argv[3],"parallel"))) {
+static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backend, int experiment) {
+    const int leaf_sweep=experiment==1, profile=experiment==2;
+    if (argc!=(profile ? 9 : 8) || (strcmp(argv[3],"serial") && strcmp(argv[3],"parallel")) ||
+        (profile && strcmp(argv[8],"save") && strcmp(argv[8],"no-save"))) {
         fprintf(stderr,"benchmark usage: --benchmark data/<graph> output-prefix "
-                       "serial|parallel workers repeats leaf-capacity theta\n");
+                       "serial|parallel workers repeats leaf-capacity theta\n"
+                       "--profile-benchmark adds a final save|no-save argument.\n");
         return 1;
     }
     const int parallel=strcmp(argv[3],"parallel")==0;
@@ -138,11 +145,12 @@ static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backen
     csv=output(argv[2],"-timings.csv");
     if (!csv) goto cleanup;
     if (fprintf(csv,"run,version,threads,n,nnz,u,leaf_capacity,theta,phase,seconds\n")<0) goto cleanup;
-    if (leaf_sweep) {
+    if (leaf_sweep || profile) {
         metrics=output(argv[2],"-metrics.csv");
         if (!metrics || fprintf(metrics,"run,version,threads,n,nnz,u,leaf_capacity,theta,"
             "cells,leaves,max_depth,oversized_leaves,visited_cells,accepted_groups,direct_pairs,"
-            "Z,serial_error_max,beta_error,attraction_error,repulsion_error,z_error,reference_check\n")<0) goto cleanup;
+            "Z,serial_error_max,beta_error,attraction_error,repulsion_error,z_error,reference_check,"
+            "uniform_rows,capped_rows\n")<0) goto cleanup;
     }
     for (int repeat=parallel ? 0 : 1; repeat<=repeats; ++repeat) {
         /* Repeat 0 is the parallel mode's complete, excluded warm-up.
@@ -164,14 +172,15 @@ static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backen
                 double largest=0;
                 for (int i=0; i<7; ++i) largest=fmax(largest,differences[i]);
                 if (fprintf(metrics,"%d,%s,%d,%lld,%lld,%.17g,%d,%.17g,"
-                    "%lld,%lld,%d,%lld,%llu,%llu,%llu,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%s\n",
+                    "%lld,%lld,%d,%lld,%llu,%llu,%llu,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%s,%lld,%lld\n",
                     repeat,parallel ? backend->csv_name : "sequential",workers,
                     (long long)W.n,(long long)W.nnz,state.u,capacity,theta,
                     (long long)run.tree.used,(long long)run.tree.leaves,run.tree.max_depth,
                     (long long)run.tree.oversized_leaves,(unsigned long long)run.stats.visited_cells,
                     (unsigned long long)run.stats.accepted_cells,(unsigned long long)run.stats.direct_pairs,
                     run.Z,largest,reference[0],reference[1],reference[2],reference[3],
-                    reference_ok ? "PASS" : "OUT_OF_TOLERANCE")<0) goto cleanup;
+                    reference_ok ? "PASS" : "OUT_OF_TOLERANCE",
+                    (long long)run.P.uniform_rows,(long long)run.P.capped_rows)<0) goto cleanup;
             }
             double sum=0;
             for (int phase=0; phase<PHASES; ++phase) sum+=run.seconds[phase];
@@ -185,6 +194,9 @@ static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backen
                         (long long)W.n,(long long)W.nnz,state.u,capacity,theta,name,seconds)<0) goto cleanup;
             }
         }
+        /* Only the last measured result is saved, after all its timers stop. */
+        if (profile && repeat==repeats && strcmp(argv[8],"save")==0 &&
+            save_forces(argv[2],W.n,&run)) goto cleanup;
         /* Validation and freeing outputs are outside the timed solve call. */
         solution_free(&run);
     }
@@ -214,6 +226,8 @@ cleanup:
 }
 
 int parallel_cli(int argc, char **argv, const parallel_backend_t *backend) {
+    if (argc>1 && strcmp(argv[1],"--profile-benchmark")==0)
+        return benchmark_cli(argc-1,argv+1,backend,2);
     if (argc>1 && strcmp(argv[1],"--direct-benchmark")==0)
         return direct_cli(argc-1,argv+1,backend);
     if (argc>1 && strcmp(argv[1],"--benchmark")==0)

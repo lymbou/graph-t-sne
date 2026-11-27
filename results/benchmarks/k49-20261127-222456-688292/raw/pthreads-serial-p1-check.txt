@@ -1,0 +1,8 @@
+Benchmark: Pthreads | mode: serial | workers: 1 | measured repetitions: 5
+Compiler: Apple LLVM 21.0.0 (clang-2100.4.1.1)
+Excluded warm-ups: 1 serial solve
+Backend initialization/warm-up: 0 s (excluded)
+Maximum serial agreement error: 0
+Maximum reference errors: beta 4.52652544e-06 | attraction 1.28801268e-05 | repulsion 0.00794672944 | Z 0.00506840743
+Serial-oracle Z: 73749863.866583064 | cells: 25466 | leaves: 18112 | depth: 11
+Benchmark validation: PASS

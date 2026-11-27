@@ -8,21 +8,22 @@ COUNTERS = ("cells", "leaves", "max_depth", "oversized_leaves",
 ERRORS = ("serial_error_max", "beta_error", "attraction_error", "repulsion_error", "z_error")
 
 
-def validate_metrics(rows, backend, workers, capacity, repeats):
+def validate_metrics(rows, backend, workers, capacity, repeats, *,
+                     n=38547, nnz=618158, u=10, exact_tolerance=1e-4):
     if len(rows) != repeats or {int(r["run"]) for r in rows} != set(range(1, repeats + 1)):
         raise ValueError("Incomplete or duplicate leaf metrics")
     previous = None
     for row in rows:
         if (row["version"] != backend or int(row["threads"]) != workers
                 or int(row["leaf_capacity"]) != capacity
-                or int(row["n"]) != 38547 or int(row["nnz"]) != 618158
-                or float(row["u"]) != 10 or float(row["theta"]) != .5):
+                or int(row["n"]) != n or int(row["nnz"]) != nnz
+                or float(row["u"]) != u or float(row["theta"]) != .5):
             raise ValueError("Wrong parameters in leaf metrics")
         counters = tuple(int(row[k]) for k in COUNTERS)
         cells, leaves, depth, oversized, visited, accepted, direct = counters
         if (not 1 <= leaves <= cells or not 0 <= depth <= 64
-                or not 0 <= oversized <= leaves or visited < 38547
-                or not 0 <= accepted <= visited or not 0 <= direct <= 38547 * 38546):
+                or not 0 <= oversized <= leaves or visited < n
+                or not 0 <= accepted <= visited or not 0 <= direct <= n * (n-1)):
             raise ValueError("Invalid tree/walk counters")
         z = float(row["Z"])
         if not math.isfinite(z) or z <= 0:
@@ -33,7 +34,7 @@ def validate_metrics(rows, backend, workers, capacity, repeats):
         errors = {name: float(row[name]) for name in ERRORS}
         if any(not math.isfinite(v) or v < 0 for v in errors.values()):
             raise ValueError("Invalid error measurement")
-        if errors["serial_error_max"] > 1e-12 or errors["beta_error"] > 1e-4 or errors["attraction_error"] > 1e-4:
+        if errors["serial_error_max"] > 1e-12 or errors["beta_error"] > exact_tolerance or errors["attraction_error"] > exact_tolerance:
             raise ValueError("Serial agreement or exact-reference check failed")
         expected = "PASS" if errors["repulsion_error"] <= .01 and errors["z_error"] <= .01 else "OUT_OF_TOLERANCE"
         if row["reference_check"] != expected:

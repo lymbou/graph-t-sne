@@ -48,6 +48,14 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             bench.validate_rows(rows, "serial", "pthreads", 1, 3)
 
+    def test_amazon_dimensions_must_be_explicit(self):
+        rows = samples()
+        for row in rows:
+            row.update(n=334863, nnz=1851744, leaf_capacity=4)
+        bench.validate_rows(rows, "serial", "pthreads", 1, 3, 4, graph="com-Amazon")
+        with self.assertRaises(ValueError):
+            bench.validate_rows(rows, "serial", "pthreads", 1, 3, 4)
+
     def test_invalid_data_is_rejected(self):
         mutations = [lambda rows: rows.pop(),
                      lambda rows: rows.__setitem__(0, copy.copy(rows[1])),

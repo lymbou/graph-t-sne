@@ -1,0 +1,8 @@
+Benchmark: OpenMP | mode: parallel | workers: 4 | measured repetitions: 5
+Compiler: Apple LLVM 21.0.0 (clang-2100.4.1.1)
+Excluded warm-ups: 1 parallel solve plus serial oracle
+Backend initialization/warm-up: 0.00289700006 s (excluded)
+Maximum serial agreement error: 7.20990164e-16
+Maximum reference errors: beta 0 | attraction 1.93545565e-15 | repulsion 0.00812643202 | Z 0.00483075935
+Serial-oracle Z: 7455339396.2770557 | cells: 225179 | leaves: 155147 | depth: 20
+Benchmark validation: PASS

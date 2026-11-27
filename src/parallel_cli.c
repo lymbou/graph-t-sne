@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static int integer(const char *text, int maximum) {
     char *end; errno=0;
@@ -19,6 +20,35 @@ static double normalized_error(const double *x, const double *ref, int64_t n) {
         largest=fmax(largest,fabs(ref[k])); difference=fmax(difference,fabs(x[k]-ref[k]));
     }
     return largest>0 ? difference/largest : difference;
+}
+
+static int agreement_errors(const solution_t *s, const solution_t *serial,
+                            const graph_t *W, double differences[7]) {
+    differences[0]=normalized_error(s->P.beta,serial->P.beta,W->n);
+    differences[1]=normalized_error(s->P.conditional,serial->P.conditional,W->nnz);
+    differences[2]=normalized_error(s->P.value,serial->P.value,W->nnz);
+    differences[3]=normalized_error(s->attraction,serial->attraction,2*W->n);
+    differences[4]=normalized_error(s->repulsion,serial->repulsion,2*W->n);
+    differences[5]=fabs(s->Z-serial->Z)/serial->Z;
+    differences[6]=normalized_error(s->gradient,serial->gradient,2*W->n);
+    for (int i=0; i<7; ++i)
+        if (!isfinite(differences[i]) || differences[i]>1e-12) return 0;
+    return s->tree.used==serial->tree.used && s->tree.leaves==serial->tree.leaves &&
+        s->tree.max_depth==serial->tree.max_depth &&
+        s->tree.oversized_leaves==serial->tree.oversized_leaves &&
+        s->stats.visited_cells==serial->stats.visited_cells &&
+        s->stats.accepted_cells==serial->stats.accepted_cells &&
+        s->stats.direct_pairs==serial->stats.direct_pairs;
+}
+
+static int reference_errors(const solution_t *s, const ref_t *ref, int64_t n,
+                            double errors[4]) {
+    errors[0]=normalized_error(s->P.beta,ref->beta,n);
+    errors[1]=normalized_error(s->attraction,ref->Fattr,2*n);
+    errors[2]=normalized_error(s->repulsion,ref->Frep,2*n);
+    errors[3]=isfinite(ref->Z) && ref->Z>0 ? fabs(s->Z-ref->Z)/ref->Z : INFINITY;
+    double tolerance=s->P.uniform_rows==n ? 1e-12 : 1e-4;
+    return errors[0]<=tolerance && errors[1]<=tolerance && errors[2]<=.01 && errors[3]<=.01;
 }
 
 static FILE *output(const char *prefix, const char *suffix) {
@@ -59,7 +89,99 @@ static int save(const char *prefix, int64_t n, int threads, int capacity, double
     return failed ? -1 : 0;
 }
 
+/* Benchmark one configuration in its own process. Serial measurements never
+ * initialize a parallel team: idle/spinning workers cannot compete with them.
+ * The shell/Python driver randomizes the order of these separate processes. */
+static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backend) {
+    if (argc!=8 || (strcmp(argv[3],"serial") && strcmp(argv[3],"parallel"))) {
+        fprintf(stderr,"benchmark usage: --benchmark data/<graph> output-prefix "
+                       "serial|parallel workers repeats leaf-capacity theta\n");
+        return 1;
+    }
+    const int parallel=strcmp(argv[3],"parallel")==0;
+    int workers=integer(argv[4],256), repeats=integer(argv[5],1000);
+    int capacity=integer(argv[6],1000000);
+    char *end; errno=0; double theta=strtod(argv[7],&end);
+    if (workers<1 || repeats<1 || capacity<1 || (!parallel && workers!=1) ||
+        errno || end==argv[7] || *end || !isfinite(theta) || theta<0) {
+        fprintf(stderr,"Invalid benchmark parameters.\n"); return 1;
+    }
+    graph_t W={0}; state_t state={0}; ref_t ref={0};
+    solution_t oracle={0}, run={0}; executor_t executor={0};
+    FILE *csv=NULL;
+    int result=1, initialized=0;
+    double max_difference=0, max_ref[4]={0}, startup=0;
+    if (read_graph(argv[1],&W) || read_state(argv[1],&state) || read_ref(argv[1],&ref)) goto cleanup;
+    if (W.n!=state.n || W.n!=ref.n) goto cleanup;
+    /* Untimed serial oracle; also the serial mode's one complete warm-up. */
+    if (solve_gradient(&W,state.Y0,state.u,theta,capacity,NULL,&oracle)) goto cleanup;
+    double reference[4];
+    if (!reference_errors(&oracle,&ref,W.n,reference)) {
+        fprintf(stderr,"Benchmark serial oracle failed the supplied reference.\n"); goto cleanup;
+    }
+    if (parallel) {
+        double start=monotonic_seconds();
+        if (backend->initialize(backend->context,workers,&executor)) goto cleanup;
+        initialized=1; startup=monotonic_seconds()-start;
+    }
+    csv=output(argv[2],"-timings.csv");
+    if (!csv) goto cleanup;
+    if (fprintf(csv,"run,version,threads,n,nnz,u,leaf_capacity,theta,phase,seconds\n")<0) goto cleanup;
+    for (int repeat=parallel ? 0 : 1; repeat<=repeats; ++repeat) {
+        /* Repeat 0 is the parallel mode's complete, excluded warm-up.
+           Every repetition starts from the same supplied Y0 and fresh output. */
+        double start=monotonic_seconds();
+        if (solve_gradient(&W,state.Y0,state.u,theta,capacity,
+                           parallel ? &executor : NULL,&run)) goto cleanup;
+        double wall=monotonic_seconds()-start;
+        double differences[7];
+        int agreement=agreement_errors(&run,&oracle,&W,differences);
+        int reference_ok=reference_errors(&run,&ref,W.n,reference);
+        if (!agreement || !reference_ok) {
+            fprintf(stderr,"Benchmark validation failed at repetition %d.\n",repeat); goto cleanup;
+        }
+        for (int i=0; i<7; ++i) max_difference=fmax(max_difference,differences[i]);
+        for (int i=0; i<4; ++i) max_ref[i]=fmax(max_ref[i],reference[i]);
+        if (repeat>0) {
+            double sum=0;
+            for (int phase=0; phase<PHASES; ++phase) sum+=run.seconds[phase];
+            for (int phase=0; phase<PHASES+2; ++phase) {
+                const char *name=phase<PHASES ? phase_names[phase] :
+                                 phase==PHASES ? "total_phases" : "solve_wall";
+                double seconds=phase<PHASES ? run.seconds[phase] : phase==PHASES ? sum : wall;
+                if (!isfinite(seconds) || seconds<0 ||
+                    fprintf(csv,"%d,%s,%d,%lld,%lld,%.17g,%d,%.17g,%s,%.17g\n",
+                        repeat,parallel ? backend->csv_name : "sequential",workers,
+                        (long long)W.n,(long long)W.nnz,state.u,capacity,theta,name,seconds)<0) goto cleanup;
+            }
+        }
+        /* Validation and freeing outputs are outside the timed solve call. */
+        solution_free(&run);
+    }
+    printf("Benchmark: %s | mode: %s | workers: %d | measured repetitions: %d\n",
+           backend->label,argv[3],workers,repeats);
+    printf("Compiler: %s\n",__VERSION__);
+    printf("Excluded warm-ups: 1 %s solve%s\n",argv[3],parallel ? " plus serial oracle" : "");
+    printf("Backend initialization/warm-up: %.9g s (excluded)\n",startup);
+    printf("Maximum serial agreement error: %.9g\n",max_difference);
+    printf("Maximum reference errors: beta %.9g | attraction %.9g | repulsion %.9g | Z %.9g\n",
+           max_ref[0],max_ref[1],max_ref[2],max_ref[3]);
+    printf("Serial-oracle Z: %.17g | cells: %lld | leaves: %lld | depth: %d\n",
+           oracle.Z,(long long)oracle.tree.used,(long long)oracle.tree.leaves,oracle.tree.max_depth);
+    printf("Benchmark validation: PASS\n");
+    result=0;
+cleanup:
+    if (csv && fclose(csv)) result=1;
+    if (initialized && backend->finish && backend->finish(backend->context)) return 1;
+    solution_free(&run); solution_free(&oracle); free_graph(&W);
+    free(state.Y0); free(ref.beta); free(ref.Fattr); free(ref.Frep);
+    if (result) fprintf(stderr,"Benchmark incomplete; do not use partial timings.\n");
+    return result;
+}
+
 int parallel_cli(int argc, char **argv, const parallel_backend_t *backend) {
+    if (argc>1 && strcmp(argv[1],"--benchmark")==0)
+        return benchmark_cli(argc-1,argv+1,backend);
     if (argc<2 || argc>6) {
         fprintf(stderr,"usage: %s data/<graph> [output-prefix [threads [leaf-capacity [theta]]]]\n",argv[0]);
         return 1;
@@ -87,27 +209,10 @@ int parallel_cli(int argc, char **argv, const parallel_backend_t *backend) {
     if (backend->initialize(backend->context,threads,&executor)) goto computation_error;
     double startup=monotonic_seconds()-start;
     if (solve_gradient(&W,state.Y0,state.u,theta,capacity,&executor,&parallel)) goto computation_error;
-    double differences[]={
-        normalized_error(parallel.P.beta,serial.P.beta,W.n),
-        normalized_error(parallel.P.conditional,serial.P.conditional,W.nnz),
-        normalized_error(parallel.P.value,serial.P.value,W.nnz),
-        normalized_error(parallel.attraction,serial.attraction,2*W.n),
-        normalized_error(parallel.repulsion,serial.repulsion,2*W.n),
-        fabs(parallel.Z-serial.Z)/serial.Z,
-        normalized_error(parallel.gradient,serial.gradient,2*W.n)};
-    int agreement=1;
-    for (int i=0; i<7; ++i) if (!isfinite(differences[i]) || differences[i]>1e-12) agreement=0;
-    if (parallel.tree.used!=serial.tree.used || parallel.tree.leaves!=serial.tree.leaves ||
-        parallel.tree.max_depth!=serial.tree.max_depth ||
-        parallel.stats.visited_cells!=serial.stats.visited_cells ||
-        parallel.stats.accepted_cells!=serial.stats.accepted_cells ||
-        parallel.stats.direct_pairs!=serial.stats.direct_pairs) agreement=0;
-    double beta_error=normalized_error(parallel.P.beta,ref.beta,W.n);
-    double attr_error=normalized_error(parallel.attraction,ref.Fattr,2*W.n);
-    double rep_error=normalized_error(parallel.repulsion,ref.Frep,2*W.n);
-    double z_error=isfinite(ref.Z) && ref.Z>0 ? fabs(parallel.Z-ref.Z)/ref.Z : INFINITY;
-    double tolerance=parallel.P.uniform_rows==W.n ? 1e-12 : 1e-4;
-    int reference_ok=beta_error<=tolerance && attr_error<=tolerance && rep_error<=.01 && z_error<=.01;
+    double differences[7], errors[4];
+    int agreement=agreement_errors(&parallel,&serial,&W,differences);
+    int reference_ok=reference_errors(&parallel,&ref,W.n,errors);
+    double beta_error=errors[0], attr_error=errors[1], rep_error=errors[2], z_error=errors[3];
     result=!(agreement && reference_ok);
     char report[8192];
     int length=snprintf(report,sizeof report,

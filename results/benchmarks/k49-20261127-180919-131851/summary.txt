@@ -1,0 +1,19 @@
+k49 thread scaling: median SUM OF PHASE TIMES (not end-to-end time)
+Backend      workers   serial ms   parallel ms   speedup   efficiency
+pthreads           1     270.052       263.597     1.02x      102.4%
+pthreads           2     270.052       140.589     1.92x       96.0%
+pthreads           4     270.052        74.019     3.65x       91.2%
+pthreads           8     270.052        57.500     4.70x       58.7%
+openmp             1     272.131       266.163     1.02x      102.2%
+openmp             2     272.131       140.868     1.93x       96.6%
+openmp             4     272.131        74.825     3.64x       90.9%
+openmp             8     272.131        58.546     4.65x       58.1%
+opencilk           1     272.104       265.018     1.03x      102.7%
+opencilk           2     272.104       142.197     1.91x       95.7%
+opencilk           4     272.104        74.980     3.63x       90.7%
+opencilk           8     272.104        55.878     4.87x       60.9%
+
+Speedup = median serial time / median parallel time.
+Each backend uses its own serial baseline from the SAME executable.
+Apple Clang and OpenCilk Clang differ; compare complete implementations.
+summary.csv also gives per-phase times, min/max and scaling vs parallel p=1.

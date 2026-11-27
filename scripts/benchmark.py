@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Step 7: repeated k49 thread-scaling measurements, using only the stdlib.
+
+Each configuration gets its own process, one excluded warm-up and N measured
+solves. Cases execute one at a time in a seeded shuffled order. No coPapers run.
+"""
+import argparse
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import random
+import statistics
+import subprocess
+import sys
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+BACKENDS = ("pthreads", "openmp", "opencilk")
+KERNEL_PHASES = ("probabilities", "attraction", "tree_build", "centers_of_mass",
+                 "barnes_hut_walk", "normalization", "gradient")
+PHASES = KERNEL_PHASES + ("total_phases", "solve_wall")
+DATA = "data/k49_norm_10NN"
+
+
+def capture(command):
+    run = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, check=False)
+    return {"command": command, "returncode": run.returncode, "output": run.stdout.strip()}
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_json(path, data):
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def write_csv(path, rows):
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def validate_rows(rows, mode, backend, threads, repeats):
+    """Reject missing/duplicate/invalid samples instead of averaging them away."""
+    expected_version = "sequential" if mode == "serial" else backend
+    if len(rows) != repeats * len(PHASES):
+        raise ValueError("Incomplete timing CSV")
+    samples = {}
+    fixed = None
+    for row in rows:
+        run, phase, seconds = int(row["run"]), row["phase"], float(row["seconds"])
+        if run not in range(1, repeats + 1) or phase not in PHASES:
+            raise ValueError("Unexpected repetition or phase")
+        if (run, phase) in samples or not math.isfinite(seconds) or seconds < 0:
+            raise ValueError("Duplicate, nonfinite or negative timing")
+        if row["version"] != expected_version or int(row["threads"]) != threads:
+            raise ValueError("Wrong implementation or worker count")
+        parameters = (int(row["n"]), int(row["nnz"]), float(row["u"]),
+                      int(row["leaf_capacity"]), float(row["theta"]))
+        if parameters != (38547, 618158, 10.0, 16, 0.5):
+            raise ValueError("This experiment requires unchanged k49, u=10, leaf=16, theta=0.5")
+        if fixed is not None and parameters != fixed:
+            raise ValueError("Parameters changed within a case")
+        fixed = parameters
+        samples[run, phase] = seconds
+    for run in range(1, repeats + 1):
+        total = sum(samples[run, phase] for phase in KERNEL_PHASES)
+        if total <= 0 or not math.isclose(total, samples[run, "total_phases"], rel_tol=1e-10, abs_tol=1e-12):
+            raise ValueError("Invalid sum of phase times")
+        if samples[run, "solve_wall"] + 1e-9 < total:
+            raise ValueError("Solve wall time is shorter than its measured phases")
+
+
+def summarize(rows):
+    groups = {}
+    for row in rows:
+        key = row["backend"], row["mode"], int(row["threads"]), row["phase"]
+        groups.setdefault(key, []).append(float(row["seconds"]))
+    medians = {key: statistics.median(values) for key, values in groups.items()}
+    summary = []
+    for key, values in sorted(groups.items()):
+        backend, mode, threads, phase = key
+        median = medians[key]
+        baseline = medians[backend, "serial", 1, phase]
+        one_worker = medians[backend, "parallel", 1, phase]
+        speedup = baseline / median if median > 0 else ""
+        scaling = one_worker / median if mode == "parallel" and median > 0 else ""
+        summary.append({
+            "backend": backend, "mode": mode, "threads": threads, "phase": phase,
+            "samples": len(values), "median_seconds": median,
+            "min_seconds": min(values), "max_seconds": max(values),
+            "serial_baseline_seconds": baseline, "speedup_vs_serial": speedup,
+            "efficiency_vs_serial": speedup / threads if speedup != "" else "",
+            "scaling_vs_parallel_p1": scaling,
+        })
+    return summary
+
+
+def summary_text(summary):
+    lines = ["k49 thread scaling: median SUM OF PHASE TIMES (not end-to-end time)",
+             "Backend      workers   serial ms   parallel ms   speedup   efficiency"]
+    for backend in BACKENDS:
+        for row in summary:
+            if row["backend"] == backend and row["mode"] == "parallel" and row["phase"] == "total_phases":
+                lines.append(f"{backend:12} {row['threads']:7d} "
+                             f"{row['serial_baseline_seconds']*1000:11.3f} "
+                             f"{row['median_seconds']*1000:13.3f} "
+                             f"{row['speedup_vs_serial']:8.2f}x "
+                             f"{row['efficiency_vs_serial']*100:10.1f}%")
+    lines.extend(["", "Speedup = median serial time / median parallel time.",
+                  "Each backend uses its own serial baseline from the SAME executable.",
+                  "Apple Clang and OpenCilk Clang differ; compare complete implementations.",
+                  "summary.csv also gives per-phase times, min/max and scaling vs parallel p=1."])
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--seed", type=int, default=20261127)
+    parser.add_argument("--output-dir", type=Path)
+    args = parser.parse_args()
+    if not 1 <= args.repeats <= 1000:
+        parser.error("--repeats must be between 1 and 1000")
+    # A new directory preserves previous experiments. Explicit directories must
+    # also be new; there is intentionally no overwrite option.
+    stamp = datetime.now(ZoneInfo("Europe/Athens")).strftime("%Y%m%d-%H%M%S-%f")
+    out = args.output_dir or ROOT / "results" / "benchmarks" / ("k49-" + stamp)
+    out = out.resolve()
+    revision = capture(["git", "rev-parse", "HEAD"])
+    working_tree = capture(["git", "status", "--short"])
+    out.mkdir(parents=True, exist_ok=False)
+    (out / "raw").mkdir()
+    jobs = [(backend, mode, workers) for backend in BACKENDS
+            for mode, counts in (("serial", (1,)), ("parallel", (1, 2, 4, 8)))
+            for workers in counts]
+    random.Random(args.seed).shuffle(jobs)
+    metadata = {
+        "status": "running", "started_at": datetime.now(timezone.utc).isoformat(),
+        "display_timezone": "Europe/Athens", "graph": DATA, "repetitions": args.repeats,
+        "warmups_per_case": 1, "leaf_capacity": 16, "theta": 0.5,
+        "order_seed": args.seed, "case_order": jobs,
+        "revision": revision, "working_tree_before_run": working_tree,
+        "platform": platform.platform(), "machine": platform.machine(),
+        "logical_cpus": os.cpu_count(),
+        "runtime_environment_inherited": {k: v for k, v in os.environ.items()
+                                          if k.startswith(("OMP_", "KMP_", "CILK_"))},
+        "method": "Separate processes; one excluded warm-up then consecutive repetitions; "
+                  "one case at a time, seeded shuffled case order; same-executable serial "
+                  "baseline; all results validated outside timers; median of per-run totals.",
+        "timing_scope": "Phase times exclude file I/O, validation, output, initial runtime "
+                        "warm-up and outer output allocation/free. Allocations inside kernels "
+                        "and their dispatch/synchronization are included. solve_wall includes "
+                        "outer allocation but excludes freeing returned solution arrays.",
+        "cases": [],
+    }
+    if sys.platform == "darwin":
+        metadata["hardware"] = capture(["sysctl", "machdep.cpu.brand_string", "hw.physicalcpu",
+                                       "hw.logicalcpu", "hw.memsize", "hw.perflevel0.physicalcpu",
+                                       "hw.perflevel1.physicalcpu"])
+        metadata["power_at_start"] = capture(["pmset", "-g", "batt"])
+        metadata["power_settings"] = capture(["pmset", "-g", "custom"])
+    code = [ROOT / "Makefile"]
+    for directory in ("src", "starter", "scripts"):
+        code.extend(p for p in (ROOT / directory).rglob("*") if p.suffix in (".c", ".h", ".py", ".sh"))
+    metadata["source_sha256"] = {str(p.relative_to(ROOT)): digest(p) for p in sorted(code)}
+    dataset_files = [ROOT / (DATA + suffix) for suffix in (".mat", "-Y0.mat", "-ref.mat")]
+    metadata["data_sha256"] = {str(p.relative_to(ROOT)): digest(p) for p in dataset_files}
+    write_json(out / "metadata.json", metadata)
+    print(f"Saving experiment: {out}", flush=True)
+    try:
+        # Always build from current flags/sources, preserving actual commands and
+        # compiler diagnostics. Compilation finishes before any measurement.
+        print("Building all three implementations...", flush=True)
+        build = capture(["make", "-B", *BACKENDS])
+        (out / "build.log").write_text(build["output"] + "\n", encoding="utf-8")
+        if build["returncode"]:
+            raise RuntimeError(f"Build failed; see {out / 'build.log'}")
+        metadata["binary_sha256"] = {b: digest(ROOT / "build" / b) for b in BACKENDS}
+        all_rows = []
+        for order, (backend, mode, workers) in enumerate(jobs, 1):
+            print(f"[{order:02d}/{len(jobs)}] {backend:8s} {mode:8s} p={workers} "
+                  f"({args.repeats} measured runs)", flush=True)
+            prefix = out / "raw" / f"{backend}-{mode}-p{workers}"
+            command = [str(ROOT / "build" / backend), "--benchmark", DATA, str(prefix),
+                       mode, str(workers), str(args.repeats), "16", "0.5"]
+            env = os.environ.copy()
+            env["CILK_NWORKERS"] = str(workers)
+            run = subprocess.run(command, cwd=ROOT, env=env, text=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+            Path(str(prefix) + "-check.txt").write_text(run.stdout, encoding="utf-8")
+            if run.returncode or "Benchmark validation: PASS" not in run.stdout:
+                raise RuntimeError(f"Validation failed: {prefix}-check.txt\n{run.stdout}")
+            with Path(str(prefix) + "-timings.csv").open(newline="", encoding="utf-8") as f:
+                rows = list(csv.DictReader(f))
+            validate_rows(rows, mode, backend, workers, args.repeats)
+            all_rows.extend({"case_order": order, "backend": backend, "mode": mode, **row} for row in rows)
+            metadata["cases"].append({"order": order, "backend": backend, "mode": mode,
+                                      "workers": workers, "command": command,
+                                      "CILK_NWORKERS": env["CILK_NWORKERS"], "validation": "PASS"})
+            write_json(out / "metadata.json", metadata)
+        summary = summarize(all_rows)
+        write_csv(out / "raw-timings.csv", all_rows)
+        write_csv(out / "summary.csv", summary)
+        text = summary_text(summary)
+        (out / "summary.txt").write_text(text, encoding="utf-8")
+        metadata["status"] = "complete"
+        metadata["finished_at"] = datetime.now(timezone.utc).isoformat()
+        if sys.platform == "darwin":
+            metadata["power_at_end"] = capture(["pmset", "-g", "batt"])
+        write_json(out / "metadata.json", metadata)
+        print("\n" + text, end="", flush=True)
+        print(f"Benchmark checks: PASS\nSaved all raw timings, summaries and metadata: {out}", flush=True)
+    except BaseException as error:
+        metadata["status"] = "incomplete"
+        metadata["error"] = str(error)
+        write_json(out / "metadata.json", metadata)
+        raise
+
+
+if __name__ == "__main__":
+    main()

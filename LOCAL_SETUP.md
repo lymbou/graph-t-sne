@@ -436,6 +436,62 @@ Greek explanations and a short presentation example: `STEP6_OPENCILK_GUIDE.md`.
 Primary documentation: [OpenCilk getting started](https://www.opencilk.org/doc/users-guide/getting-started/)
 and [parallel constructs](https://www.opencilk.org/doc/users-guide/convert-a-c-program/).
 
+## Step 7: repeated measurements on k49
+
+```sh
+make step7
+```
+
+`scripts/benchmark.py` uses Python's standard library (Python 3.9+), rebuilds
+all three executables and runs 15 configurations sequentially: a serial
+baseline from each executable and each parallel backend at 1, 2, 4 and 8
+workers. Default: one excluded full warm-up plus five measured repetitions.
+Change the repetition count with `make step7 BENCH_REPEATS=7`.
+
+The new `--benchmark` mode in `src/parallel_cli.c` loads data once per case,
+uses the shared solver and checks every result against an untimed serial
+oracle and the supplied reference outside the timers. Serial cases do not
+initialize a parallel team. Each case runs in a separate process; case order
+is shuffled reproducibly with seed 20261127 and saved. Within a case the
+five samples are consecutive. No two measured processes run concurrently.
+The supplied Y0 is unchanged, and every repetition rebuilds P and the tree.
+
+Each run gets a fresh dated directory under `results/benchmarks/`, with raw
+per-case timings/check logs, combined `raw-timings.csv`, per-phase
+`summary.csv`, readable `summary.txt`, build commands and metadata. All seven
+phase times are retained, plus their per-run sum and a wall-clock timer
+around the solver call. The displayed total is the median of the per-run
+phase sums, not the sum of independent phase medians. Raw files are never
+silently replaced; incomplete experiments are marked as such.
+
+Speedup uses the serial median from the same executable/compiler. The summary
+also records speedup divided by p and scaling relative to that backend's
+parallel p=1 run. Comparing Apple Clang vs OpenCilk Clang measures complete
+implementations, not solely a difference between parallel runtimes. A phase
+may be slower in parallel; measurements are not required to show speedup.
+
+Timing exclusions: reading, reference/serial checks, output, initial runtime
+warm-up and outer output allocation/free are outside phase sums. Allocations
+inside each kernel and phase dispatch/synchronization remain included. The
+separate `solve_wall` metric includes outer allocation and row-Z cleanup,
+but not freeing the returned solution arrays after validation. It is also
+not an end-to-end executable time. CPU affinity/frequency and temperature
+are not controlled; power settings and available hardware details are recorded.
+
+Verified November 27, 2026: `make test-benchmark` passed completeness,
+nonfinite/negative/duplicate sample rejection, median-of-totals and speedup
+tests. All 15 cases passed an end-to-end two-repetition smoke experiment
+under `build/benchmark-smoke-step7` (270 timing rows); this is not the final
+five-repetition data. The original Pthreads, OpenMP and OpenCilk correctness
+CLIs still pass on k49. Kernel code was unchanged. Restricted execution
+could not query sysctl during the smoke run; a separate permitted read
+confirmed M1, 8 cores (4 performance + 4 efficiency) and 8 GiB RAM. A normal
+Terminal run records these details directly.
+
+Greek explanations: `STEP7_BENCHMARK_GUIDE.md`. This command only measures
+k49 with leaf capacity 16 and theta 0.5. Leaf tuning, direct-sum crossover,
+Amazon measurements, predictions and coPapers measurements remain to do.
+
 Keep separate timings for probability construction, attraction, quadtree
 construction, centers of mass, and the Barnes-Hut walk. Record predictions
 for coPapersDBLP before benchmarking its algorithm phases. Record genuine
@@ -500,6 +556,11 @@ slots from physical worker counts, added build/run targets and tests, checked
 all previous suites and the k49 CSV agreement, and wrote the Greek notes.
 The compiler flagged old `grainsize = 1` syntax; it was updated to
 `grainsize 1`. This was a syntax deprecation warning, not a numerical bug.
+For step 7, AI added a repeated-measurement CLI, shared its correctness checks
+with the existing CLI, and wrote the experiment driver, aggregation tests and
+Greek guide. It verified all configurations in a short smoke experiment.
+The student's five-repetition experiment and interpretation are the next step;
+the smoke timings must not be presented as that experiment.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

@@ -4,6 +4,8 @@ CPPFLAGS += -Istarter -Isrc
 MATIO_CFLAGS := $(shell pkg-config --cflags matio 2>/dev/null)
 MATIO_LIBS := $(shell pkg-config --libs matio 2>/dev/null || echo -lmatio)
 THREADS ?= 4
+PYTHON ?= python3
+BENCH_REPEATS ?= 5
 CORE_SOURCES = src/probabilities.c src/attraction.c src/quadtree.c src/quadtree_parallel.c src/repulsion.c src/solver.c
 CORE_HEADERS = src/probabilities.h src/attraction.h src/quadtree.h src/repulsion.h src/solver.h src/work.h starter/data.h
 ifeq ($(shell uname -s),Darwin)
@@ -21,7 +23,7 @@ endif
 CILK_CC ?= $(OPENCILK_ROOT)/bin/clang
 CILK_FLAGS ?= -fopencilk
 
-.PHONY: probabilities attraction repulsion pthreads openmp opencilk step1 step2 step3 step4 step5 step6 test test-openmp test-opencilk test-cilksan
+.PHONY: probabilities attraction repulsion pthreads openmp opencilk step1 step2 step3 step4 step5 step6 step7 test test-openmp test-opencilk test-cilksan test-benchmark
 probabilities: build/probabilities
 attraction: build/attraction
 repulsion: build/repulsion
@@ -73,6 +75,13 @@ build/opencilk: Makefile src/opencilk_main.c src/opencilk_executor.c src/opencil
 step6: build/opencilk
 	mkdir -p results/opencilk
 	CILK_NWORKERS=$(THREADS) ./build/opencilk data/k49_norm_10NN results/opencilk/k49-p$(THREADS) $(THREADS)
+
+# The driver rebuilds first, then measures cases sequentially, saving build logs.
+step7:
+	$(PYTHON) -B scripts/benchmark.py --repeats $(BENCH_REPEATS)
+
+test-benchmark:
+	$(PYTHON) -B tests/test_benchmark.py
 
 build/test-probabilities: tests/test_probabilities.c src/probabilities.c src/probabilities.h src/work.h starter/data.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_probabilities.c src/probabilities.c -lm -o $@

@@ -97,6 +97,14 @@ step10:
 test-graphs: test-leaves
 	$(PYTHON) -B tests/test_graph_results.py
 
+.PHONY: step11 test-prediction
+# Prediction only: does not read or execute coPapers.
+step11:
+	$(PYTHON) -B scripts/predict_copapers.py
+
+test-prediction:
+	$(PYTHON) -B tests/test_prediction.py
+
 test-direct:
 	$(PYTHON) -B tests/test_direct_analysis.py
 

@@ -1,0 +1,53 @@
+{
+  "status": "forecast_recorded",
+  "created_at": "2026-11-27T23:38:02.185183+00:00",
+  "display_timezone": "Europe/Athens",
+  "target": "coPapersDBLP",
+  "dimensions": {
+    "k49": [
+      38547,
+      618158
+    ],
+    "amazon": [
+      334863,
+      1851744
+    ],
+    "copapers": [
+      540486,
+      30491458
+    ]
+  },
+  "leaf_capacity": 4,
+  "theta": 0.5,
+  "source_revision": {
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "returncode": 0,
+    "output": "e6471c04f63652b9505e559cdb03bc8e85fc0064"
+  },
+  "working_tree": {
+    "command": [
+      "git",
+      "status",
+      "--short"
+    ],
+    "returncode": 0,
+    "output": "M LOCAL_SETUP.md\n M Makefile\n?? STEP11_PREDICTION_GUIDE.md\n?? results/predictions/\n?? scripts/predict_copapers.py\n?? tests/test_prediction.py"
+  },
+  "input_sha256": {
+    "results/benchmarks/k49-20261127-222456-688292/metadata.json": "9a15b9c57176d1274918a995cb313c16ba13206b8c661c9965903ceffb534cfb",
+    "results/benchmarks/k49-20261127-222456-688292/summary.csv": "56f177f5db19e8944293b2b665aa7ffde067ae45baf2031b9261057b76b696e5",
+    "results/benchmarks/k49-20261127-222456-688292/phase-profile.csv": "da2036772422dab263a9a941696e2b2064f302813ccc9d91bf65931b11cd09fb",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/metadata.json": "082ef17a0d1a80c01c388cc7dce99cf804dc4610eb33982742bd4b2835f59787",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/summary.csv": "3399eedcd76bdbb91112f9bb97632dbc4e3cdeeced73614b0b67f89fecf20100",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/phase-profile.csv": "edb042633e0b2f1de0922df9209ed8de2414a4664abc9b35386e74368d873717"
+  },
+  "predictor_sha256": "e2e95414cc9f258efb9ca7eb9790ffd8c363e66d7b15c8b5b0bc542eb9c4da32",
+  "predictions_sha256": "a924acb03207ec2ea5587be14c5ad962cd957565b9d6105992137d3a483c3bf7",
+  "copapers_algorithm_executed": false,
+  "forecast_rows": 120,
+  "calibration_rows": 90
+}

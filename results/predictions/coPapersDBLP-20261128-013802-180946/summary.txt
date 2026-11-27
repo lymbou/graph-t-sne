@@ -1,0 +1,13 @@
+coPapersDBLP FORECAST ONLY: 4 workers, leaf=4, theta=0.5; milliseconds
+Phase                  Pthreads        OpenMP      OpenCilk
+probabilities              1050.992       909.848       959.432
+attraction                   28.882        25.309        26.264
+tree_build                   50.689        18.116        16.339
+centers_of_mass               3.799         3.339         2.900
+barnes_hut_walk            1034.273      1013.384      1010.540
+normalization                 0.576         0.497         0.434
+gradient                      0.332         0.357         0.324
+total_phases               2169.545      1970.850      2016.234
+
+These are predictions, not measured times. All worker counts and alternatives are in predictions.csv.
+Sensitivity scenarios are not confidence intervals. No coPapers algorithm was run.

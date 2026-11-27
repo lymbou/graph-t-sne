@@ -706,6 +706,57 @@ includes graph/phase analysis and plots, an actual bug or slow-code case
 with evidence and a fix, the four-page report with AI disclosure, and the
 five-slide live presentation (at most four minutes) with code preparation.
 
+## Step 11: recorded coPapers predictions, before execution
+
+`make step11` reads the two completed step-10 profiles and writes a new
+timestamped folder under `results/predictions/`. It does not open coPapers
+data or execute numerical programs. Target dimensions come from README:
+n=540486, nnz=30491458. Source experiments must be complete, matched at
+leaf=4/theta=0.5, and have five repetitions, the same code/hardware and
+passing checks. Numerical source hashes must still match calibration.
+
+The primary model scales each Amazon phase at the same backend/mode/worker
+count: P by nnz*log2(1+nnz/n), attraction by nnz, tree construction/walk by
+n*log2(n), and centers/normalization/gradient by n. The mean-degree search
+proxy for P is a heuristic for reverse-edge binary searches, not an exact
+operation count. Amazon/coPapers have uniform rows; weighted k49 probability
+times are unsuitable for calibrating that phase. A linear-edge alternative
+is retained for P, and a k49-anchor alternative for the other phases.
+Diagnostics compare the model's k49-to-Amazon estimates with existing data.
+Sensitivity envelopes span source timing extrema and alternative models;
+they are not confidence intervals or guaranteed bounds. Totals sum phase
+estimates, rather than representing a measured median of run totals.
+
+Each prediction folder contains 120 forecast rows, 90 calibration rows,
+the explicit method, copies/hashes of source summaries and metadata, and
+the predictor's hash. Preserve this pre-run evidence unchanged. Later
+coPapers measurements and prediction errors belong in separate files.
+The benchmark driver still excludes coPapers pending this prediction step.
+
+Verified November 28, 2026: `make test-prediction` passes three tests of
+phase scaling, completeness/totals/alternative anchors and rejection of
+invalid calibration data. A successful dry run in
+`build/prediction-smoke-step11` forecasts p=4 totals of approximately
+2.170 s (Pthreads), 1.971 s (OpenMP), and 2.016 s (OpenCilk). These are
+model outputs, not coPapers measurements. Greek guide: `STEP11_PREDICTION_GUIDE.md`.
+
+The student recorded the formal forecast on November 28, 2026 at 01:38
+Europe/Athens in `results/predictions/coPapersDBLP-20261128-013802-180946`.
+Before upload, the 120 forecast rows and 90 calibration rows were recomputed
+from the archived inputs and matched exactly. Predictor, prediction and
+input hashes also match. The original artifact files are unchanged.
+At four workers, total predicted times are 2169.545 ms (Pthreads),
+1970.850 ms (OpenMP), and 2016.234 ms (OpenCilk). These totals include
+all seven computational phases and exclude input/output.
+
+For OpenMP at four workers, the main P estimate is 909.848 ms using the
+degree-search proxy, versus 421.506 ms in the linear-edge alternative.
+The main Barnes-Hut walk estimate is 1013.384 ms, versus 710.155 ms from
+the k49 anchor. Retain these scenario differences when discussing model
+uncertainty; they are not measured coPapers timings or confidence bounds.
+This forecast is being committed before any coPapers algorithm execution.
+Later observations must be added separately, preserving this prediction.
+
 The personal private repository is https://github.com/lymbou/graph-t-sne,
 created from the professor's template. The first code and results were
 uploaded through GitHub's web interface. The local checkout is now aligned
@@ -789,6 +840,11 @@ checks and learning notes, and kept coPapers excluded until predictions
 are recorded. No numerical kernel was modified at this step.
 The student completed the five-repetition profiles; AI explained the actual
 tables, checked the complete saved data and prepared the GitHub upload.
+For step 11, AI proposed explicit phase-cost heuristics, retained alternative
+calibrations and their limitations, and implemented/tested prediction-only
+artifact generation. No coPapers execution was used to tune these estimates.
+The student generated the formal forecast; AI checked the saved artifact,
+explained its estimates and limitations, and prepared its pre-run GitHub upload.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

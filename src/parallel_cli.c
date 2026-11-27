@@ -1,6 +1,7 @@
 /* Common correctness driver for parallel implementations. */
 #include "solver.h"
 #include "parallel_cli.h"
+#include "direct_cli.h"
 #include <errno.h>
 #include <math.h>
 #include <stdio.h>
@@ -51,6 +52,15 @@ static int reference_errors(const solution_t *s, const ref_t *ref, int64_t n,
     return errors[0]<=tolerance && errors[1]<=tolerance && errors[2]<=.01 && errors[3]<=.01;
 }
 
+/* A leaf sweep measures approximation quality, including rejected candidates.
+ * It may retain a finite repulsion/Z error above 1%, but never an incorrect
+ * probability/attraction result or a disagreement with its serial oracle. */
+static int sweep_reference_valid(const solution_t *s, int64_t n, const double errors[4]) {
+    for (int i=0; i<4; ++i) if (!isfinite(errors[i])) return 0;
+    double tolerance=s->P.uniform_rows==n ? 1e-12 : 1e-4;
+    return errors[0]<=tolerance && errors[1]<=tolerance;
+}
+
 static FILE *output(const char *prefix, const char *suffix) {
     char path[4096];
     int length=snprintf(path,sizeof path,"%s%s",prefix,suffix);
@@ -92,7 +102,7 @@ static int save(const char *prefix, int64_t n, int threads, int capacity, double
 /* Benchmark one configuration in its own process. Serial measurements never
  * initialize a parallel team: idle/spinning workers cannot compete with them.
  * The shell/Python driver randomizes the order of these separate processes. */
-static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backend) {
+static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backend, int leaf_sweep) {
     if (argc!=8 || (strcmp(argv[3],"serial") && strcmp(argv[3],"parallel"))) {
         fprintf(stderr,"benchmark usage: --benchmark data/<graph> output-prefix "
                        "serial|parallel workers repeats leaf-capacity theta\n");
@@ -108,7 +118,7 @@ static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backen
     }
     graph_t W={0}; state_t state={0}; ref_t ref={0};
     solution_t oracle={0}, run={0}; executor_t executor={0};
-    FILE *csv=NULL;
+    FILE *csv=NULL, *metrics=NULL;
     int result=1, initialized=0;
     double max_difference=0, max_ref[4]={0}, startup=0;
     if (read_graph(argv[1],&W) || read_state(argv[1],&state) || read_ref(argv[1],&ref)) goto cleanup;
@@ -116,7 +126,8 @@ static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backen
     /* Untimed serial oracle; also the serial mode's one complete warm-up. */
     if (solve_gradient(&W,state.Y0,state.u,theta,capacity,NULL,&oracle)) goto cleanup;
     double reference[4];
-    if (!reference_errors(&oracle,&ref,W.n,reference)) {
+    int oracle_reference_ok=reference_errors(&oracle,&ref,W.n,reference);
+    if (!oracle_reference_ok && !(leaf_sweep && sweep_reference_valid(&oracle,W.n,reference))) {
         fprintf(stderr,"Benchmark serial oracle failed the supplied reference.\n"); goto cleanup;
     }
     if (parallel) {
@@ -127,6 +138,12 @@ static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backen
     csv=output(argv[2],"-timings.csv");
     if (!csv) goto cleanup;
     if (fprintf(csv,"run,version,threads,n,nnz,u,leaf_capacity,theta,phase,seconds\n")<0) goto cleanup;
+    if (leaf_sweep) {
+        metrics=output(argv[2],"-metrics.csv");
+        if (!metrics || fprintf(metrics,"run,version,threads,n,nnz,u,leaf_capacity,theta,"
+            "cells,leaves,max_depth,oversized_leaves,visited_cells,accepted_groups,direct_pairs,"
+            "Z,serial_error_max,beta_error,attraction_error,repulsion_error,z_error,reference_check\n")<0) goto cleanup;
+    }
     for (int repeat=parallel ? 0 : 1; repeat<=repeats; ++repeat) {
         /* Repeat 0 is the parallel mode's complete, excluded warm-up.
            Every repetition starts from the same supplied Y0 and fresh output. */
@@ -137,12 +154,25 @@ static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backen
         double differences[7];
         int agreement=agreement_errors(&run,&oracle,&W,differences);
         int reference_ok=reference_errors(&run,&ref,W.n,reference);
-        if (!agreement || !reference_ok) {
+        if (!agreement || (!reference_ok && !(leaf_sweep && sweep_reference_valid(&run,W.n,reference)))) {
             fprintf(stderr,"Benchmark validation failed at repetition %d.\n",repeat); goto cleanup;
         }
         for (int i=0; i<7; ++i) max_difference=fmax(max_difference,differences[i]);
         for (int i=0; i<4; ++i) max_ref[i]=fmax(max_ref[i],reference[i]);
         if (repeat>0) {
+            if (metrics) {
+                double largest=0;
+                for (int i=0; i<7; ++i) largest=fmax(largest,differences[i]);
+                if (fprintf(metrics,"%d,%s,%d,%lld,%lld,%.17g,%d,%.17g,"
+                    "%lld,%lld,%d,%lld,%llu,%llu,%llu,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%s\n",
+                    repeat,parallel ? backend->csv_name : "sequential",workers,
+                    (long long)W.n,(long long)W.nnz,state.u,capacity,theta,
+                    (long long)run.tree.used,(long long)run.tree.leaves,run.tree.max_depth,
+                    (long long)run.tree.oversized_leaves,(unsigned long long)run.stats.visited_cells,
+                    (unsigned long long)run.stats.accepted_cells,(unsigned long long)run.stats.direct_pairs,
+                    run.Z,largest,reference[0],reference[1],reference[2],reference[3],
+                    reference_ok ? "PASS" : "OUT_OF_TOLERANCE")<0) goto cleanup;
+            }
             double sum=0;
             for (int phase=0; phase<PHASES; ++phase) sum+=run.seconds[phase];
             for (int phase=0; phase<PHASES+2; ++phase) {
@@ -168,10 +198,14 @@ static int benchmark_cli(int argc, char **argv, const parallel_backend_t *backen
            max_ref[0],max_ref[1],max_ref[2],max_ref[3]);
     printf("Serial-oracle Z: %.17g | cells: %lld | leaves: %lld | depth: %d\n",
            oracle.Z,(long long)oracle.tree.used,(long long)oracle.tree.leaves,oracle.tree.max_depth);
+    if (leaf_sweep)
+        printf("Approximation quality (1%% limits): %s\n",
+               max_ref[2]<=.01 && max_ref[3]<=.01 ? "PASS" : "OUT_OF_TOLERANCE");
     printf("Benchmark validation: PASS\n");
     result=0;
 cleanup:
     if (csv && fclose(csv)) result=1;
+    if (metrics && fclose(metrics)) result=1;
     if (initialized && backend->finish && backend->finish(backend->context)) return 1;
     solution_free(&run); solution_free(&oracle); free_graph(&W);
     free(state.Y0); free(ref.beta); free(ref.Fattr); free(ref.Frep);
@@ -180,8 +214,12 @@ cleanup:
 }
 
 int parallel_cli(int argc, char **argv, const parallel_backend_t *backend) {
+    if (argc>1 && strcmp(argv[1],"--direct-benchmark")==0)
+        return direct_cli(argc-1,argv+1,backend);
     if (argc>1 && strcmp(argv[1],"--benchmark")==0)
-        return benchmark_cli(argc-1,argv+1,backend);
+        return benchmark_cli(argc-1,argv+1,backend,0);
+    if (argc>1 && strcmp(argv[1],"--leaf-benchmark")==0)
+        return benchmark_cli(argc-1,argv+1,backend,1);
     if (argc<2 || argc>6) {
         fprintf(stderr,"usage: %s data/<graph> [output-prefix [threads [leaf-capacity [theta]]]]\n",argv[0]);
         return 1;

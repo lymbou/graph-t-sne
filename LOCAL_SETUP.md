@@ -86,8 +86,10 @@ the probabilities and the supplied coordinates. Step 3 now builds an
 adaptive quadtree, computes Barnes-Hut repulsion and Z, and assembles the
 full gradient sequentially. Step 4 adds Pthreads for all computational phases,
 validated on k49. Step 5 adds OpenMP and step 6 adds OpenCilk, both validated
-on k49. All four versions now exist; the larger graphs, repeated performance
-measurements, analysis and final deliverables are still pending.
+on k49. All four versions now exist. Step 7 has completed repeated thread
+scaling on k49; step 8 has completed leaf-capacity measurements. Step 9
+has completed the parallel direct-sum/Barnes-Hut comparison on k49 and
+nested subsets. Larger graphs, further analysis and final deliverables remain.
 Setup checks are not performance measurements for the report.
 
 Run the first step:
@@ -492,10 +494,137 @@ Greek explanations: `STEP7_BENCHMARK_GUIDE.md`. This command only measures
 k49 with leaf capacity 16 and theta 0.5. Leaf tuning, direct-sum crossover,
 Amazon measurements, predictions and coPapers measurements remain to do.
 
+The student's completed five-repetition thread-scaling experiment is saved
+in `results/benchmarks/k49-20261127-180919-131851`: all 15 cases pass, with
+675 timing rows. That dataset and its original measurement code were uploaded
+in commit `e9456895b00017e62faee7f0c317844cc83fc684`.
+
+## Step 8: leaf-capacity sweep on k49
+
+```sh
+make step8
+```
+
+This runs `scripts/benchmark.py --experiment leaves` with four workers
+(`THREADS`), five repetitions (`BENCH_REPEATS`) and capacities
+1, 2, 4, 8, 16, 32, 64, 128. Each backend/capacity gets its own process,
+serial oracle at the same capacity, excluded parallel warm-up, and measured
+repetitions. The 24 cases run sequentially in seeded shuffled order. Dataset,
+Y0, u=10 and theta=0.5 remain fixed. All existing numerical kernels are unchanged.
+
+The selection metric is the median of per-run sums of tree construction,
+centers, Barnes-Hut walk and normalization. All other phase and full-gradient
+times are also retained. A new `--leaf-benchmark` CLI mode additionally saves
+per-repetition tree counts/depth, walk counts, Z and all reference/agreement
+errors to `-metrics.csv`, outside phase timers.
+
+The sweep records finite repulsion/Z reference errors even if they exceed 1%,
+labels those candidates `OUT_OF_TOLERANCE`, and excludes them from the
+fastest-accurate suggestion. Probability/attraction errors and disagreement
+with the serial oracle still abort the run. The existing correctness CLI and
+`--benchmark` retain their strict checks. The sweep's final PASS means the
+experiment and agreement checks passed; approximation quality is a separate
+column. No default leaf capacity is automatically changed.
+
+New directories under `results/leaf-sweep/` hold raw timings, raw metrics,
+phase/error summaries, build logs and environment/source metadata.
+`scripts/leaf_analysis.py` checks consistency and produces the summary.
+Tree/walk counters and Z must also agree across backends at the same capacity.
+The printed error for each capacity is the worst over backends/repetitions.
+Min/max timing ranges are saved to avoid treating a noisy minimum as a
+definitive optimum. CSVs newly written by Python use LF line endings;
+historical datasets are preserved.
+
+Verified November 27, 2026: `make test-leaves` passes the prior benchmark
+aggregation tests plus leaf checks for median-of-sums, accurate-candidate
+selection, rejecting invalid metrics and cross-backend counter agreement.
+An end-to-end two-repetition run passes all 24 cases under
+`build/leaf-smoke-step8` (432 timing rows, 48 metric rows). These are smoke
+results, not the student's five-repetition experiment. Greek explanation:
+`STEP8_LEAF_GUIDE.md`.
+
+The original thread-scaling driver also passes a one-repetition regression
+run across its 15 cases. A controlled theta=2 diagnostic confirms that the
+sweep records an inaccurate candidate as OUT_OF_TOLERANCE, while the ordinary
+benchmark rejects it. That diagnostic is only a validation test under `build/`;
+the actual leaf sweep keeps theta=0.5. The existing correctness CLI still passes.
+
 Keep separate timings for probability construction, attraction, quadtree
 construction, centers of mass, and the Barnes-Hut walk. Record predictions
 for coPapersDBLP before benchmarking its algorithm phases. Record genuine
 bugs and AI assistance as the work progresses.
+
+The student completed the five-repetition leaf sweep (24 cases) in
+`results/leaf-sweep/k49-20261127-211118-956402`; all checks and the 1% quality
+criteria pass. The observed lowest median repulsion-stage times are leaf=4
+for Pthreads (50.779 ms) and OpenCilk (49.857 ms), and leaf=8 for OpenMP
+(47.913 ms). OpenMP leaf=4 is 48.336 ms, less than 1% slower than leaf=8.
+Some timing ranges overlap. A common capacity 4 was recommended for the next
+k49, four-worker experiment; this is not a universal optimum. Existing
+defaults and historical leaf=16 measurements are preserved.
+The leaf experiment predates the additive step-9 CLI/build changes. Exact
+earlier copies of its two affected source files are retained in that result
+directory's `source-at-measurement/`, verified against its original SHA256
+metadata. All other measured source files match the versions in the commit
+that first uploads these experiments. The original measurement files are
+unchanged.
+
+## Step 9: direct repulsion versus Barnes-Hut
+
+`make step9` runs `scripts/direct_benchmark.py` with four workers, leaf=4,
+theta=0.5, and five repetitions by default. It compares the existing
+parallel direct kernel with complete parallel Barnes-Hut repulsion in all
+three backends. It covers 11 nested sampled sizes from 32 through the full
+38547-node k49 graph. It does not process Amazon or coPapersDBLP.
+
+The driver saves the seeded permutation of original IDs. Each subset has
+its own recomputed Z; the supplied full-graph reference is only used for
+full k49. Both methods must agree with their same-executable serial oracle
+to 1e-12; BH/direct approximation errors above 1% are retained and marked
+OUT_OF_TOLERANCE, excluding that case from crossover conclusions. Cross-backend
+counters, Z and saved full-graph force arrays are also checked.
+
+Times include method scratch allocation/cleanup and normalization; BH also
+includes building the tree and centers. Reading, output, runtime startup,
+oracles, one warm-up per method, validation and outer force-array allocation
+are excluded. Small timings use equally sized batches for both methods,
+targeting 10 ms for the faster warm-up, capped at 128 calls. Trees are rebuilt
+every call; only the last output of a batch is validated. AB/BA method order
+alternates across repetitions. Min/max ranges and per-call median times are
+saved; the reported crossover is a sampled bracket, not a universal threshold.
+
+New folders in `results/direct-comparison/` hold raw timings, check logs,
+full-graph forces indexed by original ID, sample order, summaries, compiler
+logs and source/data/binary/environment metadata. Greek explanation:
+`STEP9_DIRECT_GUIDE.md`. No numerical kernel changed for this step.
+
+Verified November 27, 2026: `make test-direct test-leaves` passes the new
+aggregation/crossover tests and previous benchmark/leaf tests. Running
+`python3 -B tests/test_direct_cli.py` passes theta=0 exact-limit checks for
+N=2 and N=33 with two workers in all three backends, and rejects duplicate,
+missing, out-of-range and extra sample IDs. A two-repetition end-to-end
+experiment in `build/direct-smoke-step9` completes all 33 cases (132 timing
+rows), including full-k49 exact repulsion, supplied-reference checks and
+cross-backend full-force checks. All approximation-quality checks pass.
+These are technical smoke results. Source fingerprints in the smoke metadata
+match the tested implementation. No numerical defect was exposed by these tests.
+
+The student subsequently completed the five-repetition experiment in
+`results/direct-comparison/k49-20261127-213459-260554`: all 33 cases and
+330 timing rows pass, including approximation quality and cross-backend
+full-force checks. Saved summaries were independently recomputed from raw
+rows before upload, and source/data fingerprints match the measured files.
+The observed median crossover is bracketed by N=2048 and 4096 for Pthreads
+and OpenMP, and N=1024 and 2048 for OpenCilk. These brackets concern the
+saved sample, four workers, leaf=4 and theta=0.5; they are not exact or
+universal crossover thresholds.
+
+At full N=38547, direct/BH median times in milliseconds are 661.320/50.900
+for Pthreads (12.99x), 605.166/48.980 for OpenMP (12.36x), and
+609.270/48.189 for OpenCilk (12.64x). The normalized force error versus exact
+direct is about 0.8045%, and the Z error about 0.5155%, in all three backends.
+These ratios compare algorithms at equal worker count, not parallel speedup
+over a serial baseline. Min/max timings remain in the saved CSV summaries.
 
 The personal private repository is https://github.com/lymbou/graph-t-sne,
 created from the professor's template. The first code and results were
@@ -541,7 +670,7 @@ attraction and its CLI, implementing the adaptive quadtree, Barnes-Hut
 walk and gradient, and writing/running small-graph tests and reference
 comparisons for the sequential implementation. AI also prepared Greek
 learning notes. No real defect was exposed by the new step-3 tests; do not
-invent a bug for the report. Performance benchmarking has not started.
+invent a bug for the report. Performance benchmarking started later in step 7.
 For step 4, AI refactored shared numerical loops, implemented the Pthreads
 pool and parallel tree builder, and wrote the comparison driver, tests and
 learning notes. A first compile caught a missing `<stddef.h>` include for
@@ -559,8 +688,21 @@ The compiler flagged old `grainsize = 1` syntax; it was updated to
 For step 7, AI added a repeated-measurement CLI, shared its correctness checks
 with the existing CLI, and wrote the experiment driver, aggregation tests and
 Greek guide. It verified all configurations in a short smoke experiment.
-The student's five-repetition experiment and interpretation are the next step;
-the smoke timings must not be presented as that experiment.
+The student completed the five-repetition experiment, and AI helped interpret
+the saved times and upload the data. Smoke timings remain separate.
+For step 8, AI extended the driver to sweep leaf capacities, added diagnostic
+metrics and quality filtering, wrote aggregation/validation tests, and prepared
+the Greek guide. No numerical kernel was changed and no optimum was selected
+from the smoke test. The student completed the five-repetition experiment;
+AI reviewed the actual medians and ranges and recommended the common leaf=4
+choice for the next experiment, with the uncertainty described above.
+For step 9, AI reused the existing parallel direct kernel, implemented the
+paired timing/validation driver, nested sampling, batching, summary and
+crossover checks, and wrote tests and Greek learning notes. Technical smoke
+results are kept separate from the student's five-repetition measurements.
+The student ran the full experiment; AI explained its table and crossover
+brackets, checked the saved raw data and summaries, and prepared the upload
+of steps 8 and 9 together. No new numerical bug was found during these checks.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

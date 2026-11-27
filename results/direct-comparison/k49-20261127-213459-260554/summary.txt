@@ -1,0 +1,49 @@
+k49 direct vs Barnes-Hut: 4 workers, leaf=4, theta=0.5
+Complete repulsion: BH includes tree build + centers + walk + normalization.
+Median times per call; scratch allocation/cleanup included for both methods.
+
+Backend          N    Direct ms       BH ms    Direct/BH   Frep err%   Z err%   quality
+pthreads        32        0.057       0.296       0.19x     0.0202   0.0033 PASS
+pthreads        64        0.056       0.317       0.18x     0.0703   0.0239 PASS
+pthreads       128        0.054       0.275       0.20x     0.0947   0.0337 PASS
+pthreads       256        0.096       0.450       0.21x     0.2250   0.1214 PASS
+pthreads       512        0.175       0.659       0.27x     0.5503   0.2121 PASS
+pthreads      1024        0.484       0.942       0.51x     0.5788   0.3262 PASS
+pthreads      2048        1.759       1.992       0.88x     0.5838   0.4015 PASS
+pthreads      4096        6.792       4.325       1.57x     0.9161   0.4742 PASS
+pthreads      8192       26.810       9.036       2.97x     0.8467   0.5062 PASS
+pthreads     16384      106.915      19.292       5.54x     0.8026   0.5141 PASS
+pthreads     38547      661.320      50.900      12.99x     0.8045   0.5155 PASS
+Median crossover bracket: N=2048 to 4096; BH faster at all larger tested N.
+
+openmp          32        0.041       0.234       0.17x     0.0202   0.0033 PASS
+openmp          64        0.046       0.233       0.20x     0.0703   0.0239 PASS
+openmp         128        0.054       0.302       0.18x     0.0947   0.0337 PASS
+openmp         256        0.097       0.341       0.28x     0.2250   0.1214 PASS
+openmp         512        0.175       0.541       0.32x     0.5503   0.2121 PASS
+openmp        1024        0.470       0.768       0.61x     0.5788   0.3262 PASS
+openmp        2048        1.767       1.978       0.89x     0.5838   0.4015 PASS
+openmp        4096        6.757       4.104       1.65x     0.9161   0.4742 PASS
+openmp        8192       26.784       8.699       3.08x     0.8467   0.5062 PASS
+openmp       16384      106.805      18.973       5.63x     0.8026   0.5141 PASS
+openmp       38547      605.166      48.980      12.36x     0.8045   0.5155 PASS
+Median crossover bracket: N=2048 to 4096; BH faster at all larger tested N.
+
+opencilk        32        0.004       0.017       0.26x     0.0202   0.0033 PASS
+opencilk        64        0.007       0.031       0.23x     0.0703   0.0239 PASS
+opencilk       128        0.013       0.065       0.19x     0.0947   0.0337 PASS
+opencilk       256        0.037       0.111       0.33x     0.2250   0.1214 PASS
+opencilk       512        0.119       0.246       0.48x     0.5503   0.2121 PASS
+opencilk      1024        0.463       0.507       0.91x     0.5788   0.3262 PASS
+opencilk      2048        1.798       1.310       1.37x     0.5838   0.4015 PASS
+opencilk      4096        7.145       3.460       2.07x     0.9161   0.4742 PASS
+opencilk      8192       28.484       8.063       3.53x     0.8467   0.5062 PASS
+opencilk     16384      108.925      18.712       5.82x     0.8026   0.5141 PASS
+opencilk     38547      609.270      48.189      12.64x     0.8045   0.5155 PASS
+Median crossover bracket: N=1024 to 2048; BH faster at all larger tested N.
+
+Direct/BH > 1: BH faster; < 1: direct faster. ~ means min/max ranges overlap.
+PASS quality means both BH errors vs exact direct <=1%; validation also checks serial agreement.
+Crossovers depend on these sampled coordinates, hardware, workers and parameters.
+Subset Z is recomputed locally; supplied full-graph reference is checked only at N=38547.
+This algorithm comparison is different from the serial/parallel speedup in step 7.

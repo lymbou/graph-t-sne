@@ -8,6 +8,8 @@ PYTHON ?= python3
 BENCH_REPEATS ?= 5
 CORE_SOURCES = src/probabilities.c src/attraction.c src/quadtree.c src/quadtree_parallel.c src/repulsion.c src/solver.c
 CORE_HEADERS = src/probabilities.h src/attraction.h src/quadtree.h src/repulsion.h src/solver.h src/work.h starter/data.h
+CLI_SOURCES = src/parallel_cli.c src/direct_cli.c
+CLI_HEADERS = src/parallel_cli.h src/direct_cli.h
 ifeq ($(shell uname -s),Darwin)
 OMP_PREFIX ?= $(shell brew --prefix libomp 2>/dev/null)
 OMP_CFLAGS ?= -Xpreprocessor -fopenmp -isystem $(OMP_PREFIX)/include
@@ -23,7 +25,7 @@ endif
 CILK_CC ?= $(OPENCILK_ROOT)/bin/clang
 CILK_FLAGS ?= -fopencilk
 
-.PHONY: probabilities attraction repulsion pthreads openmp opencilk step1 step2 step3 step4 step5 step6 step7 test test-openmp test-opencilk test-cilksan test-benchmark
+.PHONY: probabilities attraction repulsion pthreads openmp opencilk step1 step2 step3 step4 step5 step6 step7 step8 step9 test test-openmp test-opencilk test-cilksan test-benchmark test-leaves test-direct
 probabilities: build/probabilities
 attraction: build/attraction
 repulsion: build/repulsion
@@ -55,22 +57,22 @@ step3: build/repulsion
 	mkdir -p results/step3
 	./build/repulsion data/k49_norm_10NN results/step3/k49
 
-build/pthreads: src/pthreads_main.c src/pthread_pool.c src/pthread_pool.h src/parallel_cli.c src/parallel_cli.h $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(MATIO_CFLAGS) -pthread src/pthreads_main.c src/pthread_pool.c src/parallel_cli.c $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) -lm -o $@
+build/pthreads: Makefile src/pthreads_main.c src/pthread_pool.c src/pthread_pool.h $(CLI_SOURCES) $(CLI_HEADERS) $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(MATIO_CFLAGS) -pthread src/pthreads_main.c src/pthread_pool.c $(CLI_SOURCES) $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) -lm -o $@
 
 step4: build/pthreads
 	mkdir -p results/pthreads
 	./build/pthreads data/k49_norm_10NN results/pthreads/k49-p$(THREADS) $(THREADS)
 
-build/openmp: Makefile src/openmp_main.c src/openmp_executor.c src/openmp_executor.h src/parallel_cli.c src/parallel_cli.h $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(OMP_CFLAGS) $(MATIO_CFLAGS) src/openmp_main.c src/openmp_executor.c src/parallel_cli.c $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) $(OMP_LIBS) -lm -o $@
+build/openmp: Makefile src/openmp_main.c src/openmp_executor.c src/openmp_executor.h $(CLI_SOURCES) $(CLI_HEADERS) $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OMP_CFLAGS) $(MATIO_CFLAGS) src/openmp_main.c src/openmp_executor.c $(CLI_SOURCES) $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) $(OMP_LIBS) -lm -o $@
 
 step5: build/openmp
 	mkdir -p results/openmp
 	./build/openmp data/k49_norm_10NN results/openmp/k49-p$(THREADS) $(THREADS)
 
-build/opencilk: Makefile src/opencilk_main.c src/opencilk_executor.c src/opencilk_executor.h src/parallel_cli.c src/parallel_cli.h $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
-	$(CILK_RUN) "$(CILK_CC)" $(CPPFLAGS) $(CFLAGS) $(CILK_FLAGS) $(MATIO_CFLAGS) src/opencilk_main.c src/opencilk_executor.c src/parallel_cli.c $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) -lm -o $@
+build/opencilk: Makefile src/opencilk_main.c src/opencilk_executor.c src/opencilk_executor.h $(CLI_SOURCES) $(CLI_HEADERS) $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
+	$(CILK_RUN) "$(CILK_CC)" $(CPPFLAGS) $(CFLAGS) $(CILK_FLAGS) $(MATIO_CFLAGS) src/opencilk_main.c src/opencilk_executor.c $(CLI_SOURCES) $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) -lm -o $@
 
 step6: build/opencilk
 	mkdir -p results/opencilk
@@ -80,8 +82,21 @@ step6: build/opencilk
 step7:
 	$(PYTHON) -B scripts/benchmark.py --repeats $(BENCH_REPEATS)
 
+step8:
+	$(PYTHON) -B scripts/benchmark.py --experiment leaves --workers $(THREADS) --repeats $(BENCH_REPEATS)
+
+# Use the common capacity chosen after step 8; preserve historical defaults.
+step9:
+	$(PYTHON) -B scripts/direct_benchmark.py --workers $(THREADS) --repeats $(BENCH_REPEATS) --leaf 4
+
+test-direct:
+	$(PYTHON) -B tests/test_direct_analysis.py
+
 test-benchmark:
 	$(PYTHON) -B tests/test_benchmark.py
+
+test-leaves: test-benchmark
+	$(PYTHON) -B tests/test_leaf_analysis.py
 
 build/test-probabilities: tests/test_probabilities.c src/probabilities.c src/probabilities.h src/work.h starter/data.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_probabilities.c src/probabilities.c -lm -o $@

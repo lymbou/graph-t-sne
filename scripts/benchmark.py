@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 7: repeated k49 thread-scaling measurements, using only the stdlib.
+"""Repeated k49 experiments: thread scaling (step 7) or leaf capacity (step 8).
 
 Each configuration gets its own process, one excluded warm-up and N measured
 solves. Cases execute one at a time in a seeded shuffled order. No coPapers run.
@@ -47,12 +47,12 @@ def write_json(path, data):
 
 def write_csv(path, rows):
     with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
 
-def validate_rows(rows, mode, backend, threads, repeats):
+def validate_rows(rows, mode, backend, threads, repeats, leaf_capacity=16):
     """Reject missing/duplicate/invalid samples instead of averaging them away."""
     expected_version = "sequential" if mode == "serial" else backend
     if len(rows) != repeats * len(PHASES):
@@ -69,8 +69,8 @@ def validate_rows(rows, mode, backend, threads, repeats):
             raise ValueError("Wrong implementation or worker count")
         parameters = (int(row["n"]), int(row["nnz"]), float(row["u"]),
                       int(row["leaf_capacity"]), float(row["theta"]))
-        if parameters != (38547, 618158, 10.0, 16, 0.5):
-            raise ValueError("This experiment requires unchanged k49, u=10, leaf=16, theta=0.5")
+        if parameters != (38547, 618158, 10.0, leaf_capacity, 0.5):
+            raise ValueError("Wrong graph, perplexity, leaf capacity or theta for this experiment")
         if fixed is not None and parameters != fixed:
             raise ValueError("Parameters changed within a case")
         fixed = parameters
@@ -128,29 +128,53 @@ def summary_text(summary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--experiment", choices=("threads", "leaves"), default="threads")
+    parser.add_argument("--workers", type=int, default=4, help="fixed workers for a leaf sweep")
+    parser.add_argument("--leaves", default="1,2,4,8,16,32,64,128", help="leaf sweep capacities, including 16")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--seed", type=int, default=20261127)
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
     if not 1 <= args.repeats <= 1000:
         parser.error("--repeats must be between 1 and 1000")
+    leaf_sweep = args.experiment == "leaves"
+    capacities = [16]
+    if leaf_sweep:
+        import leaf_analysis
+        try:
+            capacities = [int(value) for value in args.leaves.split(",")]
+        except ValueError:
+            parser.error("--leaves must be comma-separated integers")
+        if (16 not in capacities or len(set(capacities)) != len(capacities)
+                or any(m < 1 or m > 1000000 for m in capacities)):
+            parser.error("--leaves must contain distinct positive capacities, including 16")
+        if not 1 <= args.workers <= 256:
+            parser.error("--workers must be between 1 and 256")
+        capacities.sort()
     # A new directory preserves previous experiments. Explicit directories must
     # also be new; there is intentionally no overwrite option.
     stamp = datetime.now(ZoneInfo("Europe/Athens")).strftime("%Y%m%d-%H%M%S-%f")
-    out = args.output_dir or ROOT / "results" / "benchmarks" / ("k49-" + stamp)
+    category = "leaf-sweep" if leaf_sweep else "benchmarks"
+    out = args.output_dir or ROOT / "results" / category / ("k49-" + stamp)
     out = out.resolve()
     revision = capture(["git", "rev-parse", "HEAD"])
     working_tree = capture(["git", "status", "--short"])
     out.mkdir(parents=True, exist_ok=False)
     (out / "raw").mkdir()
-    jobs = [(backend, mode, workers) for backend in BACKENDS
-            for mode, counts in (("serial", (1,)), ("parallel", (1, 2, 4, 8)))
-            for workers in counts]
+    if leaf_sweep:
+        jobs = [(backend, "parallel", args.workers, capacity)
+                for backend in BACKENDS for capacity in capacities]
+    else:
+        jobs = [(backend, mode, workers, 16) for backend in BACKENDS
+                for mode, counts in (("serial", (1,)), ("parallel", (1, 2, 4, 8)))
+                for workers in counts]
     random.Random(args.seed).shuffle(jobs)
     metadata = {
         "status": "running", "started_at": datetime.now(timezone.utc).isoformat(),
         "display_timezone": "Europe/Athens", "graph": DATA, "repetitions": args.repeats,
-        "warmups_per_case": 1, "leaf_capacity": 16, "theta": 0.5,
+        "warmups_per_case": 1, "experiment": args.experiment,
+        "leaf_capacities": capacities, "theta": 0.5,
+        "workers": args.workers if leaf_sweep else [1, 2, 4, 8],
         "order_seed": args.seed, "case_order": jobs,
         "revision": revision, "working_tree_before_run": working_tree,
         "platform": platform.platform(), "machine": platform.machine(),
@@ -159,13 +183,18 @@ def main():
                                           if k.startswith(("OMP_", "KMP_", "CILK_"))},
         "method": "Separate processes; one excluded warm-up then consecutive repetitions; "
                   "one case at a time, seeded shuffled case order; same-executable serial "
-                  "baseline; all results validated outside timers; median of per-run totals.",
+                  "oracle; all results validated outside timers; median of per-run totals.",
         "timing_scope": "Phase times exclude file I/O, validation, output, initial runtime "
                         "warm-up and outer output allocation/free. Allocations inside kernels "
                         "and their dispatch/synchronization are included. solve_wall includes "
                         "outer allocation but excludes freeing returned solution arrays.",
         "cases": [],
     }
+    if leaf_sweep:
+        metadata["selection_metric"] = "Median per-run sum of tree_build + centers_of_mass + barnes_hut_walk + normalization"
+        metadata["quality_rule"] = "Record finite approximation errors even above 0.01; exclude those candidates from fastest-accurate selection. Probability/attraction and serial agreement must always pass."
+    else:
+        metadata["leaf_capacity"] = 16
     if sys.platform == "darwin":
         metadata["hardware"] = capture(["sysctl", "machdep.cpu.brand_string", "hw.physicalcpu",
                                        "hw.logicalcpu", "hw.memsize", "hw.perflevel0.physicalcpu",
@@ -189,13 +218,15 @@ def main():
         if build["returncode"]:
             raise RuntimeError(f"Build failed; see {out / 'build.log'}")
         metadata["binary_sha256"] = {b: digest(ROOT / "build" / b) for b in BACKENDS}
-        all_rows = []
-        for order, (backend, mode, workers) in enumerate(jobs, 1):
+        all_rows, all_metrics = [], []
+        for order, (backend, mode, workers, capacity) in enumerate(jobs, 1):
             print(f"[{order:02d}/{len(jobs)}] {backend:8s} {mode:8s} p={workers} "
-                  f"({args.repeats} measured runs)", flush=True)
-            prefix = out / "raw" / f"{backend}-{mode}-p{workers}"
-            command = [str(ROOT / "build" / backend), "--benchmark", DATA, str(prefix),
-                       mode, str(workers), str(args.repeats), "16", "0.5"]
+                  f"leaf={capacity} ({args.repeats} measured runs)", flush=True)
+            suffix = f"-m{capacity}" if leaf_sweep else ""
+            prefix = out / "raw" / f"{backend}-{mode}-p{workers}{suffix}"
+            option = "--leaf-benchmark" if leaf_sweep else "--benchmark"
+            command = [str(ROOT / "build" / backend), option, DATA, str(prefix),
+                       mode, str(workers), str(args.repeats), str(capacity), "0.5"]
             env = os.environ.copy()
             env["CILK_NWORKERS"] = str(workers)
             run = subprocess.run(command, cwd=ROOT, env=env, text=True,
@@ -205,16 +236,31 @@ def main():
                 raise RuntimeError(f"Validation failed: {prefix}-check.txt\n{run.stdout}")
             with Path(str(prefix) + "-timings.csv").open(newline="", encoding="utf-8") as f:
                 rows = list(csv.DictReader(f))
-            validate_rows(rows, mode, backend, workers, args.repeats)
+            validate_rows(rows, mode, backend, workers, args.repeats, capacity)
             all_rows.extend({"case_order": order, "backend": backend, "mode": mode, **row} for row in rows)
+            quality = None
+            if leaf_sweep:
+                with Path(str(prefix) + "-metrics.csv").open(newline="", encoding="utf-8") as f:
+                    metrics = list(csv.DictReader(f))
+                leaf_analysis.validate_metrics(metrics, backend, workers, capacity, args.repeats)
+                quality = all(row["reference_check"] == "PASS" for row in metrics)
+                all_metrics.extend({"case_order": order, "backend": backend, **row} for row in metrics)
             metadata["cases"].append({"order": order, "backend": backend, "mode": mode,
-                                      "workers": workers, "command": command,
+                                      "workers": workers, "leaf_capacity": capacity, "command": command,
+                                      "approximation_quality_pass": quality,
                                       "CILK_NWORKERS": env["CILK_NWORKERS"], "validation": "PASS"})
             write_json(out / "metadata.json", metadata)
-        summary = summarize(all_rows)
+        if leaf_sweep:
+            leaf_analysis.check_backends_agree(all_metrics, BACKENDS, capacities)
+            summary = leaf_analysis.summarize(all_rows, all_metrics)
+            write_csv(out / "raw-metrics.csv", all_metrics)
+            metadata["fastest_accurate_observed"] = leaf_analysis.fastest_accurate(summary)
+            text = leaf_analysis.summary_text(summary, BACKENDS, capacities, args.workers)
+        else:
+            summary = summarize(all_rows)
+            text = summary_text(summary)
         write_csv(out / "raw-timings.csv", all_rows)
         write_csv(out / "summary.csv", summary)
-        text = summary_text(summary)
         (out / "summary.txt").write_text(text, encoding="utf-8")
         metadata["status"] = "complete"
         metadata["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -222,7 +268,8 @@ def main():
             metadata["power_at_end"] = capture(["pmset", "-g", "batt"])
         write_json(out / "metadata.json", metadata)
         print("\n" + text, end="", flush=True)
-        print(f"Benchmark checks: PASS\nSaved all raw timings, summaries and metadata: {out}", flush=True)
+        label = "Leaf sweep checks" if leaf_sweep else "Benchmark checks"
+        print(f"{label}: PASS\nSaved all raw timings, summaries and metadata: {out}", flush=True)
     except BaseException as error:
         metadata["status"] = "incomplete"
         metadata["error"] = str(error)

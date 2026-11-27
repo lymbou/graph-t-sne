@@ -40,6 +40,14 @@ class BenchmarkTests(unittest.TestCase):
     def test_complete_samples(self):
         bench.validate_rows(samples(), "serial", "pthreads", 1, 3)
 
+    def test_explicit_leaf_capacity(self):
+        rows = samples()
+        for row in rows:
+            row["leaf_capacity"] = 4
+        bench.validate_rows(rows, "serial", "pthreads", 1, 3, leaf_capacity=4)
+        with self.assertRaises(ValueError):
+            bench.validate_rows(rows, "serial", "pthreads", 1, 3)
+
     def test_invalid_data_is_rejected(self):
         mutations = [lambda rows: rows.pop(),
                      lambda rows: rows.__setitem__(0, copy.copy(rows[1])),

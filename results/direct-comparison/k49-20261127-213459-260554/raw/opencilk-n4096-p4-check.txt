@@ -1,0 +1,6 @@
+Direct comparison: OpenCilk | n=4096 of 38547 | workers=4 | leaf=4 | theta=0.5
+Compiler: Clang 19.1.7 (https://github.com/OpenCilk/opencilk-project cd8ccfc1fd8293654dde7bf26657f08f89c7e54b)
+Excluded: serial oracles, runtime startup, one warm-up per method.
+Batch iterations: 3 | alternate direct/BH order | complete repulsion including scratch cleanup.
+BH vs direct: Frep error 0.916094% | Z error 0.474199% | quality: PASS
+Direct comparison validation: PASS

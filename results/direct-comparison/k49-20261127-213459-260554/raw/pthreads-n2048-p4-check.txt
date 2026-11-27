@@ -1,0 +1,6 @@
+Direct comparison: Pthreads | n=2048 of 38547 | workers=4 | leaf=4 | theta=0.5
+Compiler: Apple LLVM 21.0.0 (clang-2100.4.1.1)
+Excluded: serial oracles, runtime startup, one warm-up per method.
+Batch iterations: 6 | alternate direct/BH order | complete repulsion including scratch cleanup.
+BH vs direct: Frep error 0.583848% | Z error 0.401537% | quality: PASS
+Direct comparison validation: PASS

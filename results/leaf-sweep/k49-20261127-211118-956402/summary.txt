@@ -1,0 +1,19 @@
+k49 leaf sweep: 4 workers, theta=0.5, median repulsion-stage time
+Time = tree build + centers + tree walk + normalization (per-run sum).
+ leaf    cells   Pthreads ms   OpenMP ms   OpenCilk ms   Frep err%   Z err%  quality
+    1    66964        57.389      50.448        51.855      0.7993   0.5041  PASS
+    2    42681        52.917      49.991        50.158      0.8027   0.5049  PASS
+    4    25466        50.779      48.336        49.857      0.7947   0.5068  PASS
+    8    14141        51.881      47.913        51.846      0.7779   0.5093  PASS
+   16     7485        60.295      57.854        60.560      0.7635   0.5068  PASS
+   32     3686        81.667      81.834        84.532      0.7597   0.4938  PASS
+   64     1945       150.762     148.846       152.592      0.6894   0.4357  PASS
+  128      934       242.808     245.053       258.616      0.6449   0.3579  PASS
+
+Lowest observed median among candidates passing the 1% reference-error checks:
+  opencilk: leaf=4, 49.857 ms, 1.21x relative to leaf=16
+  openmp: leaf=8, 47.913 ms, 1.21x relative to leaf=16
+  pthreads: leaf=4, 50.779 ms, 1.19x relative to leaf=16
+
+Compare min/max ranges before choosing; this sweep does not change defaults.
+summary.csv includes separate phase times, tree/walk counters and all errors.

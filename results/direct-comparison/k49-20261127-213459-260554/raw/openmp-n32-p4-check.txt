@@ -1,0 +1,6 @@
+Direct comparison: OpenMP | n=32 of 38547 | workers=4 | leaf=4 | theta=0.5
+Compiler: Apple LLVM 21.0.0 (clang-2100.4.1.1)
+Excluded: serial oracles, runtime startup, one warm-up per method.
+Batch iterations: 91 | alternate direct/BH order | complete repulsion including scratch cleanup.
+BH vs direct: Frep error 0.020180% | Z error 0.003269% | quality: PASS
+Direct comparison validation: PASS

@@ -112,6 +112,20 @@ step12:
 test-comparison: test-graphs test-prediction
 	$(PYTHON) -B tests/test_forecast_comparison.py
 
+.PHONY: step13 plots-setup test-plots
+PLOT_PYTHON ?= .venv-plots/bin/python
+plots-setup:
+	$(PYTHON) -m venv .venv-plots
+	.venv-plots/bin/python -m pip install -r requirements-plots.txt
+
+# Read existing measurements only: no compiler or numerical executable runs.
+step13:
+	@test -x "$(PLOT_PYTHON)" || (echo 'Run make plots-setup first'; exit 1)
+	$(PLOT_PYTHON) -B scripts/plot_results.py
+
+test-plots:
+	$(PYTHON) -B tests/test_plot_results.py
+
 test-direct:
 	$(PYTHON) -B tests/test_direct_analysis.py
 

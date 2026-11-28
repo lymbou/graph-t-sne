@@ -920,3 +920,51 @@ not adjusted using coPapers observations.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.
+
+## Step 13: figures and analysis from completed measurements
+
+`make step13` uses `scripts/plot_results.py` to produce ten PNG/PDF figures,
+a Greek HTML overview and analysis, seven supporting CSV tables, and an
+input/output SHA-256 manifest in a fresh `results/analysis/figures-...`
+directory. No numerical executable, rebuild, new benchmark or Git upload
+runs. `make plots-setup` creates an isolated ignored `.venv-plots` and
+installs `requirements-plots.txt`; this environment is already prepared
+on the student's laptop. Greek instructions: `STEP13_PLOTS_GUIDE.md`.
+
+The fixed inputs are the matched leaf=4 step-10 k49/Amazon runs, step-12
+coPapers run, step-8 leaf sweep, step-9 direct comparison and unchanged
+step-11 forecast. The script rejects missing/duplicate configurations,
+invalid raw timing or quality rows, different numerical source hashes,
+and saved summaries that disagree with freshly recomputed summaries.
+The forecast is still checked against its original pre-run commit.
+
+Figures cover total runtime and serial-relative speedup, all seven phase
+times against workers on each graph, mean phase shares, leaf capacity,
+direct/Barnes-Hut crossover, forecast comparison and graph sizes (nodes
+and undirected edges). Five-sample min/max bands are observations, not
+confidence intervals. Phase shares use additive means rather than sums
+of independent medians. Predictions and measurements are plotted as
+points on logarithmic axes, not zero-baseline logarithmic bars.
+
+The analysis distinguishes observations from untested explanations:
+thread scheduling, memory access and unequal work are possible limits,
+not isolated measurements of cache misses or bandwidth. It retains the
+large coPapers forecast deviations. The real bug/fix example, final
+four-page report and presentation remain separate outstanding work.
+AI assisted with plotting/validation code and the explanatory notes;
+the figures use the student's stored measurements without fabrication.
+
+The student's generated set is
+`results/analysis/figures-20261128-170100-768940`: ten PNG figures, ten
+vector PDFs, seven CSV tables, the Greek overview/analysis and manifest.
+The four plotting-data tests pass. Before upload, input/output hashes,
+the plotting-script fingerprint, recomputed tables and analysis, and local
+HTML links were verified against this set. The original measurements and
+pre-run predictions remain unchanged.
+
+For the four-page report, the proposed selection is the speedup figure,
+phase shares plus a compact tree-construction panel, and a combined
+leaf-capacity/direct-comparison figure. Compact tables will retain phase
+times, forecast deviations and numerical errors. The remaining figures
+stay available here as supporting evidence. These report composites have
+not yet been laid out; the ten original figures are preserved in full.

@@ -1,4 +1,6 @@
 starter/readdata
 *.o
 /build/
+/.venv-plots/
+__pycache__/
 .DS_Store

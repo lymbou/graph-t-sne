@@ -1,0 +1,2 @@
+# Python 3.9 or newer; plotting only, no numerical solver dependency.
+matplotlib==3.9.4

@@ -1,0 +1,138 @@
+{
+  "status": "complete",
+  "created_at": "2026-11-28T15:01:09.510481+00:00",
+  "input_sha256": {
+    "results/benchmarks/k49-20261127-222456-688292/metadata.json": "9a15b9c57176d1274918a995cb313c16ba13206b8c661c9965903ceffb534cfb",
+    "results/benchmarks/k49-20261127-222456-688292/raw-timings.csv": "a833f75a553a45863e6596fc1317f83a00f542f84255141a71fbd40fa0822c8f",
+    "results/benchmarks/k49-20261127-222456-688292/raw-metrics.csv": "77244cbf7ae35ad37ae4b220ac2109d2ca2cf5d1bc7c946271108684aee152db",
+    "results/benchmarks/k49-20261127-222456-688292/summary.csv": "56f177f5db19e8944293b2b665aa7ffde067ae45baf2031b9261057b76b696e5",
+    "results/benchmarks/k49-20261127-222456-688292/phase-profile.csv": "da2036772422dab263a9a941696e2b2064f302813ccc9d91bf65931b11cd09fb",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/metadata.json": "082ef17a0d1a80c01c388cc7dce99cf804dc4610eb33982742bd4b2835f59787",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/raw-timings.csv": "91093f6133cdb3321504e7cfe3bec46095127be14d18ba6084bbc07f6fddaa74",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/raw-metrics.csv": "12772ac51a305e05513b7af06d057b4add0455dae690a3d1e5b1a650479d0a3a",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/summary.csv": "3399eedcd76bdbb91112f9bb97632dbc4e3cdeeced73614b0b67f89fecf20100",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/phase-profile.csv": "edb042633e0b2f1de0922df9209ed8de2414a4664abc9b35386e74368d873717",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/metadata.json": "edb1ba612ce75defb93e7040e1d3d641e4bc734a268b7d0c895c41dbb781454c",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/raw-timings.csv": "4397501810caa6b63154be4e373753c94f7ac5660a389764d992fe52638d4ae7",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/raw-metrics.csv": "f8eac50ddce1af3609ed784dca5cf2d6cb734b2d87bd0a67b405a274e0f62fd5",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/summary.csv": "1501a5fbaca7519f7e3340f8ad2bbf5ee5c4a0927adfec1b0d18cd7ba665cb62",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/phase-profile.csv": "aba3993677f061048ec646466d6da95c8f562e0a7ebd8c49b9166123588b2514",
+    "results/leaf-sweep/k49-20261127-211118-956402/metadata.json": "22dceaf8263e14af65d66203e5d8536b9b162bfdafeb8bd495597fd5d9d94e16",
+    "results/leaf-sweep/k49-20261127-211118-956402/raw-timings.csv": "e7294b3ca5f079f7151e0e7b9b349ce98c377e33727332d718e8634abc3d487f",
+    "results/leaf-sweep/k49-20261127-211118-956402/raw-metrics.csv": "44b5c02c5f4a7ab5597f030b1e4ecde5644811e06cda0bbff6e596b14e436149",
+    "results/leaf-sweep/k49-20261127-211118-956402/summary.csv": "e37abebe03e6a1914a9eac5ea377a5f4237238c78832afd56863fe048f11f4ec",
+    "results/direct-comparison/k49-20261127-213459-260554/metadata.json": "34dea825b06169deaf258bd2c9b84f2ff19677a997ac40613aaee0653f61489c",
+    "results/direct-comparison/k49-20261127-213459-260554/raw-timings.csv": "9f4dffceeb34be088c8812c3ca18d2b3b87b73732de834d381649bb356348584",
+    "results/direct-comparison/k49-20261127-213459-260554/summary.csv": "e22424bd60aee7455dfcf4a1b341e47008ba3272bedceca3269f2f0d604a9042",
+    "results/predictions/coPapersDBLP-20261128-013802-180946/predictions.csv": "a924acb03207ec2ea5587be14c5ad962cd957565b9d6105992137d3a483c3bf7",
+    "results/predictions/coPapersDBLP-20261128-013802-180946/metadata.json": "5f593e17be9666bd7ae7285b2bf479645322ddd349b70cfb6ec2a2de35a8ea29",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/prediction-comparison.csv": "57e5a751de589c568ff0baca36481ca0be9f914c0ce5f3567a8bc7dc63be7fec"
+  },
+  "script_sha256": "199730ec8c8f9d7736527cf592040715747495194693aef9f48c2fbf78368117",
+  "python": "3.9.6 (default, Oct 19 2026, 19:18:13) \n[Clang 21.0.0 (clang-2100.4.1.1)]",
+  "matplotlib": "3.9.4",
+  "figures": [
+    {
+      "name": "01-runtime",
+      "caption": "Συνολικός χρόνος των επτά σταδίων. Κάθε σημείο είναι η διάμεσος των συνολικών χρόνων πέντε εκτελέσεων. Η σκίαση δείχνει ελάχιστο–μέγιστο, όχι διάστημα εμπιστοσύνης. Ο κατακόρυφος άξονας είναι λογαριθμικός.",
+      "tables": [
+        "phase-times.csv"
+      ]
+    },
+    {
+      "name": "02-speedup",
+      "caption": "Επιτάχυνση ως προς τη σειριακή έκδοση του ίδιου εκτελέσιμου. Η γραμμή p× είναι ιδανικό σημείο αναφοράς, όχι πρόβλεψη. Το p=1 μπορεί να διαφέρει από το σειριακό λόγω διαφορετικής διαδρομής εκτέλεσης.",
+      "tables": [
+        "phase-times.csv"
+      ]
+    },
+    {
+      "name": "03-phases-k49",
+      "caption": "k49: χρόνος κάθε σταδίου χωριστά. S είναι η σειριακή έκδοση· 1/2/4/8 τα νήματα της παράλληλης. Οι άξονες χρόνου είναι λογαριθμικοί και έχουν διαφορετικά όρια ανά στάδιο: δεν συγκρίνουμε οπτικά το ύψος διαφορετικών πάνελ.",
+      "tables": [
+        "phase-times.csv"
+      ]
+    },
+    {
+      "name": "04-phases-amazon",
+      "caption": "Amazon: χρόνος κάθε σταδίου χωριστά. S είναι η σειριακή έκδοση· 1/2/4/8 τα νήματα της παράλληλης. Οι άξονες χρόνου είναι λογαριθμικοί και έχουν διαφορετικά όρια ανά στάδιο: δεν συγκρίνουμε οπτικά το ύψος διαφορετικών πάνελ.",
+      "tables": [
+        "phase-times.csv"
+      ]
+    },
+    {
+      "name": "05-phases-copapers",
+      "caption": "coPapers: χρόνος κάθε σταδίου χωριστά. S είναι η σειριακή έκδοση· 1/2/4/8 τα νήματα της παράλληλης. Οι άξονες χρόνου είναι λογαριθμικοί και έχουν διαφορετικά όρια ανά στάδιο: δεν συγκρίνουμε οπτικά το ύψος διαφορετικών πάνελ.",
+      "tables": [
+        "phase-times.csv"
+      ]
+    },
+    {
+      "name": "06-phase-shares",
+      "caption": "Ποσοστό χρόνου ανά στάδιο στα 4 νήματα. Εδώ χρησιμοποιούμε μέσους χρόνους ώστε τα κομμάτια να αθροίζονται ακριβώς στο 100%. Μικρό ποσοστό δεν σημαίνει ότι το στάδιο έχει καλή επιτάχυνση.",
+      "tables": [
+        "phase-shares.csv"
+      ]
+    },
+    {
+      "name": "07-leaf-capacity",
+      "caption": "Μικρά φύλλα αυξάνουν τα κελιά του δέντρου· μεγάλα φύλλα αυξάνουν τις άμεσες αλληλεπιδράσεις. Η καλύτερη παρατηρημένη διάμεσος είναι σε 4 ή 8 σημεία ανά φύλλο. Κρατήσαμε κοινή χωρητικότητα 4 για δίκαιη σύγκριση. Τα σφάλματα δεξιά είναι της OpenMP· όλοι οι συνδυασμοί περνούν τον έλεγχο.",
+      "tables": [
+        "leaf-sweep.csv"
+      ]
+    },
+    {
+      "name": "08-direct-vs-bh",
+      "caption": "Σύγκριση δύο αλγορίθμων για την άπωση, με λογαριθμικούς άξονες. Ο χρόνος Barnes–Hut περιλαμβάνει κατασκευή δέντρου, κέντρα μάζας, διάσχιση και κανονικοποίηση. Και οι δύο χρόνοι περιλαμβάνουν προσωρινές δεσμεύσεις/αποδεσμεύσεις μνήμης. Τα όρια μετάβασης είναι διαστήματα μεταξύ δοκιμασμένων N, όχι ακριβή καθολικά όρια.",
+      "tables": [
+        "direct-comparison.csv"
+      ]
+    },
+    {
+      "name": "09-prediction-vs-measured",
+      "caption": "Πρόβλεψη πριν από την εκτέλεση και πραγματική διάμεσος, ανά στάδιο και συνολικά. Αρνητική απόκλιση στον συνοδευτικό πίνακα σημαίνει ότι ο κώδικας ήταν ταχύτερος από την πρόβλεψη. Η συνολική πρόβλεψη είναι άθροισμα εκτιμήσεων· ο μετρημένος συνολικός χρόνος είναι διάμεσος αθροισμάτων ανά εκτέλεση.",
+      "tables": [
+        "prediction-comparison.csv"
+      ]
+    },
+    {
+      "name": "10-graph-sizes",
+      "caption": "Συνολικός χρόνος σε σχέση με κόμβους και μη κατευθυνόμενες ακμές (nnz/2). Δεν προσαρμόζουμε καμπύλη πολυπλοκότητας σε τρία διαφορετικά γραφήματα: αλλάζουν επίσης τα βάρη, οι βαθμοί και η γεωμετρία των σημείων.",
+      "tables": [
+        "graph-sizes.csv"
+      ]
+    }
+  ],
+  "notes": "No solver executed. Original results and pre-run predictions unchanged.",
+  "output_sha256": {
+    "01-runtime.pdf": "ad9dd2ef7f7c40fd14cc73cea79bbcaf22508a9848f08390231d7fac09b90e9a",
+    "01-runtime.png": "771925f3ca67b0f28acd2f01342da7bb636e735004cff4961f5b5c15b0b25df4",
+    "02-speedup.pdf": "692b381110949d9324d9ab045f08f96dbad716458bb36b2dfdedda6d0547f7ca",
+    "02-speedup.png": "f3a09ae80d03ddec729f75366a4e497cfd321860ede6fb12fca1a9f999276e71",
+    "03-phases-k49.pdf": "5119f94d3db132e5acc144cd82cd2576f08e850ce76c9a93c14d646e1782b5b0",
+    "03-phases-k49.png": "d69f22d14c37d4e7533897a4f828e4a45aba5b2b4d0b4c014638b67579888e43",
+    "04-phases-amazon.pdf": "14dbaa4dc599817fdc270645138bdaec0e41fc74ca355df736ce365849308377",
+    "04-phases-amazon.png": "2df4e20719c52b086d4403d0eb544a7fbed0bcd83a4d36ea7087b3a215cb3b45",
+    "05-phases-copapers.pdf": "6cb7a2bd88bed2ca4e42296df828f03628b7520f7c507b6ad0d0b6965760d995",
+    "05-phases-copapers.png": "47dc1c9a4e265a333af668a962758105b66814093c220dcf487ab81ff62a7819",
+    "06-phase-shares.pdf": "80cb572407bca4fcc6a67a5237d391da47a04a6c2a55fd4e3d35cf4d524af4d4",
+    "06-phase-shares.png": "0a8d34760c1990c6630e8a3c8980c34adc64bf32d90667191c47626329b586bf",
+    "07-leaf-capacity.pdf": "e5b9dcaca792638cf794727c812f1eeea9505def221eb4224fff62fb018fc148",
+    "07-leaf-capacity.png": "5af9f7c34ad8887ee78cefb3389ab5e07de949705d77aa7dc8ee9e553fb1c5d1",
+    "08-direct-vs-bh.pdf": "18bf03abb5439e796b19726fce50f8a8866b97dfdd3773e839ff0c604391e4ea",
+    "08-direct-vs-bh.png": "c9920d55f59308a80c3c321a153ae66e28ae9b2efc311c42a495455039cdae05",
+    "09-prediction-vs-measured.pdf": "3aa3bf17a4468a1a991586a48070fb8d26a771b06af82b7dfbd7ce423642fe0a",
+    "09-prediction-vs-measured.png": "649a5bb54c4808486274da17e6520744279d7da29d99f7449a066bbfaf33746e",
+    "10-graph-sizes.pdf": "06027000fb06b85d73cdd4f77ef981b93dd31f0b86bb9415c2a2cc734acc57bb",
+    "10-graph-sizes.png": "d54ae1c0e53974bc134289c8e05685a2aded461caa8716cb6cda81bc9cd4331e",
+    "analysis.txt": "d08eabe698580bab67e6dffcc712e48dca7914d7660025b5f3cc3c9ce07bc444",
+    "index.html": "5d162af32189968c11822c62e3a9141ef91bc4b6848b354e09f0129a2cee898b",
+    "tables/direct-comparison.csv": "e22424bd60aee7455dfcf4a1b341e47008ba3272bedceca3269f2f0d604a9042",
+    "tables/graph-sizes.csv": "bc9ab2b354aa15aa9a4bb35e59fd68f7903bf3c37d7d71e15d811fb0bc6ff31a",
+    "tables/leaf-sweep.csv": "e37abebe03e6a1914a9eac5ea377a5f4237238c78832afd56863fe048f11f4ec",
+    "tables/phase-shares.csv": "192929734c72a65bc3b0d42eff34153b42ebdc148d2b1234a873c4ea9efa4ae1",
+    "tables/phase-times.csv": "3209b782575563b154cfdbc24102fe2bb8f5f8898353b7bc7241537036bd6132",
+    "tables/prediction-comparison.csv": "57e5a751de589c568ff0baca36481ca0be9f914c0ce5f3567a8bc7dc63be7fec",
+    "tables/tree-and-quality.csv": "681e026af705f00e31ae5f99fb695ccdfe10fb21319f60d9c831a4a69e0cef73"
+  }
+}

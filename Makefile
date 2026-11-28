@@ -126,6 +126,19 @@ step13:
 test-plots:
 	$(PYTHON) -B tests/test_plot_results.py
 
+.PHONY: report-setup step15
+REPORT_PYTHON ?= $(PLOT_PYTHON)
+report-setup:
+	@test -x "$(PLOT_PYTHON)" || $(MAKE) plots-setup
+	$(PLOT_PYTHON) -m pip install -r requirements-report.txt
+
+# Rebuild the report from recorded evidence; does not run solver benchmarks.
+step15:
+	@test -x "$(PLOT_PYTHON)" || (echo 'Run make plots-setup first'; exit 1)
+	@"$(REPORT_PYTHON)" -c 'import reportlab, pypdf' 2>/dev/null || (echo 'Run make report-setup first'; exit 1)
+	$(PLOT_PYTHON) -B scripts/report_figures.py
+	"$(REPORT_PYTHON)" -B scripts/build_report.py
+
 test-direct:
 	$(PYTHON) -B tests/test_direct_analysis.py
 

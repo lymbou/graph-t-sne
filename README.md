@@ -4,6 +4,14 @@
 
 ## Deadline: Monday, November 30, 2026, 23:59
 
+## Submission files
+
+- [Final four-page report (Greek PDF)](output/pdf/graph-tsne-report-9525.pdf)
+- [Report sources, tables and reproduction instructions](report/README.md)
+- [Final verification log](report/validation.txt)
+
+The assignment statement follows below.
+
 ![MNIST: 70,000 handwritten digits, each a node of a graph linking it to the 100 most similar images. Left: the embedding computed by t-SNE in the plane; nobody told it the digits. Right: the same points, colored by digit. Top: perplexity u = 30; bottom: u = 10.](figures/mnist-embedding.png)
 
 A graph with a million nodes cannot be drawn by hand. *t-distributed

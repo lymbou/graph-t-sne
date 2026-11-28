@@ -1,0 +1,164 @@
+Final verification - 2026-11-28 (Europe/Athens)
+Numerical baseline: bb1d17f5567320009fc03bfc9ac1624d14e95bf0
+
+Scope: final four-page PDF, its reproducible figures/tables, recorded
+three-graph measurements and the existing numerical/parallel test suites.
+No new performance benchmark was run and historical timings were not changed.
+
+Command (exit status 0):
+make test test-cilksan test-comparison test-direct test-plots test-queue
+
+The fixtures include analytic cases, finite-difference gradient checks,
+exact direct sums at theta=0, duplicate points, tree topology, failure
+recovery and 1/2/4/8 workers. Cilksan reported 0 distinct races in its tested
+fixtures. Analysis/prediction/queue Python checks all passed (31 tests).
+The build emits the previously observed OpenCilk/macOS SDK and linker
+warnings. Expected worker-limit errors are deliberately tested; none of
+these caused a failed test. A passing fixture set is not a proof for all
+possible inputs or schedules, or a prediction of the instructor's grade.
+
+The report preserves the uncertainty in timing interpretation: different
+power sources across graphs, only five repetitions, and overlapping total
+time ranges in the coPapers queue-fix experiment. The original pre-run
+forecast and its error, and the AI-use disclosure, remain included.
+
+Artifact and provenance audit
+=============================
+PASS: report input, table, figure, generator and PDF hashes.
+PASS: k49 numerical source/data hashes and four tracked saved solutions with beta, forces and metadata Z.
+PASS: Amazon numerical source/data hashes and four tracked saved solutions with beta, forces and metadata Z.
+PASS: coPapers numerical source/data hashes and four tracked saved solutions with beta, forces and metadata Z.
+PASS: four pages, identity only on page 1, AI disclosure; all four rendered pages identical to the visually inspected final layout.
+PASS: report numerical tables, forecasts, leaf sweep and direct/BH summaries revalidated by make step15 against recorded raw measurements.
+
+Report rebuild
+==============
+.venv-plots/bin/python -B scripts/report_figures.py
+Report figures: PASS (3 composite figures; original measurements unchanged)
+"/Users/chris/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3" -B scripts/build_report.py
+Report checks: PASS (4 pages, identity, validated numerical sources)
+/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/output/pdf/graph-tsne-report-9525.pdf
+
+Full test output
+================
+cc -Istarter -Isrc -O2 -std=c11 -Wall -Wextra -Wpedantic -Xpreprocessor -fopenmp -isystem /opt/homebrew/opt/libomp/include tests/test_openmp.c src/openmp_executor.c src/probabilities.c src/attraction.c src/quadtree.c src/quadtree_parallel.c src/repulsion.c src/solver.c -L/opt/homebrew/opt/libomp/lib -Wl,-rpath,/opt/homebrew/opt/libomp/lib -lomp -lm -o build/test-openmp
+./build/test-openmp
+PASS: 1 OpenMP threads; real team/IDs, nested-call rejection, failure recovery, all phases, tree topology and reductions
+PASS: 2 OpenMP threads; real team/IDs, nested-call rejection, failure recovery, all phases, tree topology and reductions
+PASS: 4 OpenMP threads; real team/IDs, nested-call rejection, failure recovery, all phases, tree topology and reductions
+PASS: 8 OpenMP threads; real team/IDs, nested-call rejection, failure recovery, all phases, tree topology and reductions
+All OpenMP tests passed.
+OMP_THREAD_LIMIT=2 ./build/test-openmp --expect-thread-limit
+OMP: Warning #96: Cannot form a team with 4 threads, using 2 instead.
+OMP: Hint Consider unsetting KMP_DEVICE_THREAD_LIMIT (KMP_ALL_THREADS), KMP_TEAMS_THREAD_LIMIT, and OMP_THREAD_LIMIT (if any are set).
+OpenMP requested 4 threads but started 2; check OMP_THREAD_LIMIT.
+PASS: runtime thread limit is reported instead of silently claiming four threads
+xcrun "../toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/bin/clang" -Istarter -Isrc -O2 -std=c11 -Wall -Wextra -Wpedantic -fopencilk tests/test_opencilk.c src/opencilk_executor.c src/probabilities.c src/attraction.c src/quadtree.c src/quadtree_parallel.c src/repulsion.c src/solver.c -lm -o build/test-opencilk
+warning: linking module '/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc': linking module flags 'SDK Version': IDs have conflicting values ('[2 x i32] [i32 15, i32 0]' from /Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc with '[2 x i32] [i32 27, i32 2]' from tests/test_opencilk.c) [-Wbackend-plugin]
+1 warning generated.
+warning: linking module '/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc': linking module flags 'SDK Version': IDs have conflicting values ('[2 x i32] [i32 15, i32 0]' from /Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc with '[2 x i32] [i32 27, i32 2]' from src/opencilk_executor.c) [-Wbackend-plugin]
+1 warning generated.
+PASS: 1 OpenCilk workers; private task slots, nested-call rejection, failure recovery, all phases, tree topology and reductions
+PASS: 2 OpenCilk workers; private task slots, nested-call rejection, failure recovery, all phases, tree topology and reductions
+PASS: 4 OpenCilk workers; private task slots, nested-call rejection, failure recovery, all phases, tree topology and reductions
+PASS: 8 OpenCilk workers; private task slots, nested-call rejection, failure recovery, all phases, tree topology and reductions
+CILK_NWORKERS=2 ./build/test-opencilk --expect-worker-mismatch
+OpenCilk requested 4 workers but runtime has 2. Launch with CILK_NWORKERS=4.
+PASS: Cilk worker-count mismatch is reported, not silently ignored
+./build/test-probabilities
+PASS: analytic probabilities, entropy search, uniform rows, unequal degrees, tied maxima, invalid input
+./build/test-attraction
+PASS: analytic forces, unequal probabilities, translation, sparse path, coincident points, invalid coordinates
+./build/test-repulsion
+PASS: analytic two-point result; self exclusion; coincident points
+PASS: full-diagonal opening criterion, with acceptance boundary
+PASS: theta=0 matches direct summation; approximation and translation
+PASS: full gradient matches independent finite differences of KL
+PASS: nearly coincident/collinear points, depth cap and invalid inputs
+All quadtree, repulsion and gradient tests passed.
+./build/test-pthreads
+PASS: 1 Pthreads workers; pool reuse/failure recovery, all phases, tree topology, direct sums, duplicates and reductions
+PASS: 2 Pthreads workers; pool reuse/failure recovery, all phases, tree topology, direct sums, duplicates and reductions
+PASS: 4 Pthreads workers; pool reuse/failure recovery, all phases, tree topology, direct sums, duplicates and reductions
+PASS: 8 Pthreads workers; pool reuse/failure recovery, all phases, tree topology, direct sums, duplicates and reductions
+All Pthreads tests passed.
+xcrun "../toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/bin/clang" -Istarter -Isrc -Og -g -std=c11 -Wall -Wextra -Wpedantic -fopencilk -fsanitize=cilk -D_FORTIFY_SOURCE=0 tests/test_opencilk.c src/opencilk_executor.c src/probabilities.c src/attraction.c src/quadtree.c src/quadtree_parallel.c src/repulsion.c src/solver.c -lm -o build/test-cilksan
+warning: linking module '/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc': linking module flags 'SDK Version': IDs have conflicting values ('[2 x i32] [i32 15, i32 0]' from /Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc with '[2 x i32] [i32 27, i32 2]' from tests/test_opencilk.c) [-Wbackend-plugin]
+1 warning generated.
+warning: linking module '/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc': linking module flags 'SDK Version': IDs have conflicting values ('[2 x i32] [i32 15, i32 0]' from /Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin/libopencilk-abi_osx-arm64.bc with '[2 x i32] [i32 27, i32 2]' from src/opencilk_executor.c) [-Wbackend-plugin]
+1 warning generated.
+ld: warning: duplicate -rpath '@executable_path' ignored
+ld: warning: duplicate -rpath '/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin' ignored
+ld: warning: duplicate -rpath '@executable_path' ignored
+ld: warning: duplicate -rpath '/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/toolchains/opencilk-3.0.0-arm64-apple-darwin24.3.0/lib/clang/19/lib/darwin' ignored
+warning: input verification failed
+note: while processing /var/folders/l9/xt5bj1js1fnf8y6054ybnt4w0000gn/T/test_opencilk-55e5fc.o
+warning: input verification failed
+note: while processing /var/folders/l9/xt5bj1js1fnf8y6054ybnt4w0000gn/T/quadtree-d92468.o
+warning: input verification failed
+note: while processing /var/folders/l9/xt5bj1js1fnf8y6054ybnt4w0000gn/T/quadtree_parallel-9a6457.o
+warning: input verification failed
+note: while processing /var/folders/l9/xt5bj1js1fnf8y6054ybnt4w0000gn/T/repulsion-8f9e16.o
+CILK_NWORKERS=1 ./build/test-cilksan 1
+Running Cilksan race detector.
+PASS: 1 OpenCilk workers; private task slots, nested-call rejection, failure recovery, all phases, tree topology and reductions
+
+Cilksan detected 0 distinct races.
+Cilksan suppressed 0 duplicate race reports.
+
+python3 -B tests/test_benchmark.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+python3 -B tests/test_leaf_analysis.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+python3 -B tests/test_graph_results.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.061s
+
+OK
+python3 -B tests/test_prediction.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.005s
+
+OK
+python3 -B tests/test_forecast_comparison.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.054s
+
+OK
+python3 -B tests/test_direct_analysis.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+python3 -B tests/test_plot_results.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.108s
+
+OK
+./build/test-pthreads-batched
+PASS: 1 Pthreads workers; pool reuse/failure recovery, all phases, tree topology, direct sums, duplicates and reductions
+PASS: 2 Pthreads workers; pool reuse/failure recovery, all phases, tree topology, direct sums, duplicates and reductions
+PASS: 4 Pthreads workers; pool reuse/failure recovery, all phases, tree topology, direct sums, duplicates and reductions
+PASS: 8 Pthreads workers; pool reuse/failure recovery, all phases, tree topology, direct sums, duplicates and reductions
+All Pthreads tests passed.
+./build/test-queue
+PASS: exactly-once coverage, original callback ranges, scratch exclusivity, partial batches, failure recovery and completion barriers
+python3 -B tests/test_queue_analysis.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

@@ -1,0 +1,59 @@
+{
+  "author": "Χριστόδουλος Λυμπουρίδης",
+  "student_id": "9525",
+  "pages": 4,
+  "layout": {
+    "font": "STIX General",
+    "body_point_size": 10.4,
+    "name_on_first_page_only": true
+  },
+  "source_commit": "bb1d17f5567320009fc03bfc9ac1624d14e95bf0",
+  "input_sha256": {
+    "results/benchmarks/k49-20261127-222456-688292/metadata.json": "9a15b9c57176d1274918a995cb313c16ba13206b8c661c9965903ceffb534cfb",
+    "results/benchmarks/k49-20261127-222456-688292/raw-timings.csv": "a833f75a553a45863e6596fc1317f83a00f542f84255141a71fbd40fa0822c8f",
+    "results/benchmarks/k49-20261127-222456-688292/raw-metrics.csv": "77244cbf7ae35ad37ae4b220ac2109d2ca2cf5d1bc7c946271108684aee152db",
+    "results/benchmarks/k49-20261127-222456-688292/summary.csv": "56f177f5db19e8944293b2b665aa7ffde067ae45baf2031b9261057b76b696e5",
+    "results/benchmarks/k49-20261127-222456-688292/phase-profile.csv": "da2036772422dab263a9a941696e2b2064f302813ccc9d91bf65931b11cd09fb",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/metadata.json": "082ef17a0d1a80c01c388cc7dce99cf804dc4610eb33982742bd4b2835f59787",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/raw-timings.csv": "91093f6133cdb3321504e7cfe3bec46095127be14d18ba6084bbc07f6fddaa74",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/raw-metrics.csv": "12772ac51a305e05513b7af06d057b4add0455dae690a3d1e5b1a650479d0a3a",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/summary.csv": "3399eedcd76bdbb91112f9bb97632dbc4e3cdeeced73614b0b67f89fecf20100",
+    "results/benchmarks/com-Amazon-20261127-222523-349492/phase-profile.csv": "edb042633e0b2f1de0922df9209ed8de2414a4664abc9b35386e74368d873717",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/metadata.json": "edb1ba612ce75defb93e7040e1d3d641e4bc734a268b7d0c895c41dbb781454c",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/raw-timings.csv": "4397501810caa6b63154be4e373753c94f7ac5660a389764d992fe52638d4ae7",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/raw-metrics.csv": "f8eac50ddce1af3609ed784dca5cf2d6cb734b2d87bd0a67b405a274e0f62fd5",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/summary.csv": "1501a5fbaca7519f7e3340f8ad2bbf5ee5c4a0927adfec1b0d18cd7ba665cb62",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/phase-profile.csv": "aba3993677f061048ec646466d6da95c8f562e0a7ebd8c49b9166123588b2514",
+    "results/leaf-sweep/k49-20261127-211118-956402/metadata.json": "22dceaf8263e14af65d66203e5d8536b9b162bfdafeb8bd495597fd5d9d94e16",
+    "results/leaf-sweep/k49-20261127-211118-956402/raw-timings.csv": "e7294b3ca5f079f7151e0e7b9b349ce98c377e33727332d718e8634abc3d487f",
+    "results/leaf-sweep/k49-20261127-211118-956402/raw-metrics.csv": "44b5c02c5f4a7ab5597f030b1e4ecde5644811e06cda0bbff6e596b14e436149",
+    "results/leaf-sweep/k49-20261127-211118-956402/summary.csv": "e37abebe03e6a1914a9eac5ea377a5f4237238c78832afd56863fe048f11f4ec",
+    "results/direct-comparison/k49-20261127-213459-260554/metadata.json": "34dea825b06169deaf258bd2c9b84f2ff19677a997ac40613aaee0653f61489c",
+    "results/direct-comparison/k49-20261127-213459-260554/raw-timings.csv": "9f4dffceeb34be088c8812c3ca18d2b3b87b73732de834d381649bb356348584",
+    "results/direct-comparison/k49-20261127-213459-260554/summary.csv": "e22424bd60aee7455dfcf4a1b341e47008ba3272bedceca3269f2f0d604a9042",
+    "results/predictions/coPapersDBLP-20261128-013802-180946/predictions.csv": "a924acb03207ec2ea5587be14c5ad962cd957565b9d6105992137d3a483c3bf7",
+    "results/predictions/coPapersDBLP-20261128-013802-180946/metadata.json": "5f593e17be9666bd7ae7285b2bf479645322ddd349b70cfb6ec2a2de35a8ea29",
+    "results/benchmarks/coPapersDBLP-20261128-014857-909459/prediction-comparison.csv": "57e5a751de589c568ff0baca36481ca0be9f914c0ce5f3567a8bc7dc63be7fec",
+    "results/queue-comparison/paired-20261128-171852-866445/metadata.json": "72fa1d989b14a4cd3e2ca49fcbe33a74e398ed2e24b74115ba805bdf70cda7b4",
+    "results/queue-comparison/paired-20261128-171852-866445/raw-timings.csv": "49c4fbbe50d120ae29cf1dd4d793348b83173e1858f213f78f2b1309891f1f8a",
+    "results/queue-comparison/paired-20261128-171852-866445/summary.csv": "628fa9b287ca4f0f1f80038d7af08617c60713b91d572648d39705bf1025136a"
+  },
+  "scripts": {
+    "scripts/build_report.py": "ffe5a78ed874f6221c99fb310e543787abc8091cf781ae76d8c72451d41c4242",
+    "scripts/report_figures.py": "8fd2aaf17be5e12d59f9ad0eb642417a5f553f310a8a1ca92e4678ecbf3ca40e"
+  },
+  "figure_manifest_sha256": "cdf964d4077cc3713a77eb133848ad1c2487361abb3ff9041d312994e9770451",
+  "table_sha256": {
+    "report/tables/correctness.csv": "cd37149fca7712be6084a614b10f25c02d9218777a6e090447617f3020076529",
+    "report/tables/phase-times-openmp.csv": "c98b1a3a72c5b680a23cc4d7449d1207810950fd3deb6124c99193fcc0031ffc",
+    "report/tables/prediction.csv": "ee9a96dbd7bb174dcbe3c845cd909a3e256fa1da9e5b46a0d79ec2f9d40d1c89",
+    "report/tables/queue-fix.csv": "142badf68e0a3666531734a9e5f13ec8897d5f670bb902802ed2f1d7b3ec0c07"
+  },
+  "pdf": "output/pdf/graph-tsne-report-9525.pdf",
+  "pdf_sha256": "72199b6416a572bf29ebd200b2c8e9c49b4c0ef9497b14e2ba3a6802075699f1",
+  "sources": [
+    "https://github.com/AUTh-CSAL/graph-t-sne",
+    "https://jmlr.org/papers/v15/vandermaaten14a.html",
+    "https://www.opencilk.org/doc/users-guide/convert-a-c-program/"
+  ]
+}

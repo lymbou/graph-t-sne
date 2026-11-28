@@ -1059,3 +1059,18 @@ tree/numerical checks and controlled paired evidence. The improved code
 is retained in `experiments/` alongside the original production baseline;
 uploading this comparison does not silently replace the implementation
 behind the previously published plots or forecasts.
+
+## Four-page report (step 15)
+
+The Greek PDF for Χριστόδουλος Λυμπουρίδης (AEM 9525) is
+`output/pdf/graph-tsne-report-9525.pdf`. Its generators, exact displayed
+tables, three compact figures and provenance manifests are included in
+`report/` and `scripts/`. See `report/README.md` for editing and rebuilding.
+
+`make report-setup` installs the PDF dependencies into the existing plotting
+environment; `make step15` rebuilds the report using only recorded evidence.
+No benchmarks or source-code changes are required. The delivered four pages
+were rendered and visually checked, including Greek fonts, tables, figures
+and page numbers. The numerical sources are validated during generation.
+The report includes the original forecast, its measured error, the separate
+queue improvement experiment, the power-source limitation and AI disclosure.

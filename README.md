@@ -7,6 +7,9 @@
 ## Submission files
 
 - [Final four-page report (Greek PDF)](output/pdf/graph-tsne-report-9525.pdf)
+- [Five-slide presentation (PowerPoint with speaker notes)](output/presentation/graph-tsne-presentation-9525.pptx)
+- [Five-slide presentation (PDF)](output/pdf/graph-tsne-presentation-9525.pdf)
+- [Presentation script and sources](presentation/README.md)
 - [Report sources, tables and reproduction instructions](report/README.md)
 - [Final verification log](report/validation.txt)
 

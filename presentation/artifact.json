@@ -1,0 +1,24 @@
+{
+  "title": "Graph t-SNE — Παρουσίαση εργασίας 1",
+  "page_id": "page_48954b571cec8191a387cd49e89a069b",
+  "artifact_ref": "artifact_external_d1a72dc0-ce63-4be2-bc08-e74234d36f42",
+  "state_version": 5,
+  "language": "el",
+  "slides": 5,
+  "target_seconds": 220,
+  "source_commit": "8cfe5aa5e5a0f004199c59f5c81b7ba7731a3713",
+  "format": "Editable PowerPoint with speaker notes and five-page PDF; source saved in Spaces",
+  "source_files": {
+    "deck.mjs": "dad1b98abfb98c33960984e64ce5b5e80148d0111a87bb6bbef99539c5abd608",
+    "deck-snapshot.json": "559cb5c2afb3b97f3a669e182e1ebdd7d8b1d21b4f78fa6381207f0119cc711a",
+    "data.json": "e04a9cd5185ea9646e8924ce0632672dc2b7417366889a634dbde5bf44eca1c1",
+    "README.md": "4de622fb331982fe0c75add385457f5e86ef1f0e44131641718cc42b42d8bade",
+    "notes.json": "4783dabc4ca668040fd2d38be5c233cafa3bbece6353d1ae898957544ae36b98",
+    "rehearsal.txt": "bd9719c918000b3cf09002e9489531a67d65fb1a6a7ae5e2fc69af74106e1479"
+  },
+  "outputs": {
+    "output/presentation/graph-tsne-presentation-9525.pptx": "bb7fb9ab86f59e1477726e92faf2a49b35827f4d84757f4c049997985c3a9a24",
+    "output/pdf/graph-tsne-presentation-9525.pdf": "dc82d9e48913e8ff9ce14d050f2349f075d9340db45e6efe2a8a0df6450ad973"
+  },
+  "pdf_rendering": "Slide 3 uses a high-resolution render to preserve chart markers; other pages retain native text."
+}

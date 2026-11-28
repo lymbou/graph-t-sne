@@ -16,7 +16,7 @@ FORCE_COLUMNS = ["node", "beta", "Fattr_x", "Fattr_y", "Frep_x", "Frep_y", "grad
 
 def validate_metrics(rows, mode, backend, workers, capacity, repeats, graph):
     n, nnz, u = GRAPHS[graph]
-    unweighted = graph == "com-Amazon"
+    unweighted = graph in ("com-Amazon", "coPapersDBLP")
     version = "sequential" if mode == "serial" else backend
     validate_leaf_metrics(rows, version, workers, capacity, repeats, n=n, nnz=nnz, u=u,
                           exact_tolerance=1e-12 if unweighted else 1e-4)

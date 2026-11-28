@@ -105,6 +105,13 @@ step11:
 test-prediction:
 	$(PYTHON) -B tests/test_prediction.py
 
+.PHONY: step12 test-comparison
+step12:
+	$(PYTHON) -B scripts/benchmark.py --graph coPapersDBLP --leaf 4 --profile --save-forces --repeats $(BENCH_REPEATS) --prediction results/predictions/coPapersDBLP-20261128-013802-180946
+
+test-comparison: test-graphs test-prediction
+	$(PYTHON) -B tests/test_forecast_comparison.py
+
 test-direct:
 	$(PYTHON) -B tests/test_direct_analysis.py
 

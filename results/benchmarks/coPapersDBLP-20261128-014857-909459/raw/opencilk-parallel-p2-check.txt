@@ -1,0 +1,8 @@
+Benchmark: OpenCilk | mode: parallel | workers: 2 | measured repetitions: 5
+Compiler: Clang 19.1.7 (https://github.com/OpenCilk/opencilk-project cd8ccfc1fd8293654dde7bf26657f08f89c7e54b)
+Excluded warm-ups: 1 parallel solve plus serial oracle
+Backend initialization/warm-up: 4.80000162e-05 s (excluded)
+Maximum serial agreement error: 5.14602229e-14
+Maximum reference errors: beta 0 | attraction 3.92317797e-15 | repulsion 0.00587222225 | Z 0.00361684315
+Serial-oracle Z: 37361173373.341042 | cells: 306769 | leaves: 195533 | depth: 43
+Benchmark validation: PASS

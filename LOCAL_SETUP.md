@@ -90,7 +90,8 @@ on k49. All four versions now exist. Step 7 has completed repeated thread
 scaling on k49; step 8 has completed leaf-capacity measurements. Step 9
 has completed the parallel direct-sum/Barnes-Hut comparison on k49 and
 nested subsets. Step 10 has completed matched leaf=4 profiling on k49 and Amazon.
-coPapers measurements must wait until phase-time predictions are recorded.
+Step 11 recorded and uploaded the phase-time predictions before execution.
+Step 12 enables coPapers measurements against that immutable forecast.
 Further analysis and final deliverables remain.
 Setup checks are not performance measurements for the report.
 
@@ -199,7 +200,7 @@ leaf capacity and optional theta override (default: the supplied state):
 
 The direct O(n^2) function has sequential and parallel variants checked on
 small inputs; the timed parallel direct-sum comparison on k49 is still pending.
-No coPapersDBLP algorithm run has been made.
+At the end of this earlier step, no coPapersDBLP algorithm run had been made.
 
 ## Pthreads: step 4
 
@@ -661,7 +662,7 @@ leaf=4 and theta=0.5: normalized repulsion error about 0.812643%, Z error
 about 0.483076%, beta error zero and attraction error about 1.94e-15.
 It recorded 225179 cells, 155147 leaves, depth 20 and 557 oversized leaves;
 guarded leaves are allowed and handled directly. The guide is
-`STEP10_AMAZON_GUIDE.md`. No coPapers algorithm phase has been run.
+`STEP10_AMAZON_GUIDE.md`. At the end of step 10, no coPapers algorithm phase had been run.
 
 Verified November 27, 2026: `make test-graphs test-direct` passes 18 analysis
 and validation tests, including graph-specific dimensions, uniform-row
@@ -731,7 +732,8 @@ Each prediction folder contains 120 forecast rows, 90 calibration rows,
 the explicit method, copies/hashes of source summaries and metadata, and
 the predictor's hash. Preserve this pre-run evidence unchanged. Later
 coPapers measurements and prediction errors belong in separate files.
-The benchmark driver still excludes coPapers pending this prediction step.
+At this prediction step the benchmark driver excluded coPapers; step 12
+subsequently enables it only with the verified committed forecast.
 
 Verified November 28, 2026: `make test-prediction` passes three tests of
 phase scaling, completeness/totals/alternative anchors and rejection of
@@ -754,8 +756,74 @@ degree-search proxy, versus 421.506 ms in the linear-edge alternative.
 The main Barnes-Hut walk estimate is 1013.384 ms, versus 710.155 ms from
 the k49 anchor. Retain these scenario differences when discussing model
 uncertainty; they are not measured coPapers timings or confidence bounds.
-This forecast is being committed before any coPapers algorithm execution.
+This forecast was committed before any coPapers algorithm execution.
 Later observations must be added separately, preserving this prediction.
+
+## Step 12: measured coPapers versus the pre-run forecast
+
+`make step12` runs the same full phase profiler on coPapersDBLP, leaf=4,
+theta=0.5, serial baselines and workers 1/2/4/8 in all three backends,
+with five repeats and validated compressed solution archives. The graph
+dimensions are n=540486 and nnz=30491458. Like Amazon, its probability
+rows must be uniform, beta must be zero, and beta/attraction errors must
+meet 1e-12. Repulsion and Z retain the 1% checks. Numerical kernels,
+compiler flags and executor implementations are unchanged.
+
+The Python driver requires `--prediction`, strict profiling and leaf=4
+before opening any coPapers input or starting a numerical executable.
+`scripts/forecast_comparison.py` pins prediction CSV/metadata bytes to
+pre-run commit `3cf3e2f415b65c919288c06e3659545caa9be3ce`, checks archived
+calibration hashes and verifies that numerical sources still match.
+The benchmark metadata records this provenance. The original prediction
+files are never rewritten. An extra comparison CSV contains 120 rows
+(seven phases plus total for 15 configurations), measured medians/ranges,
+original and alternative predictions, and signed relative deviations.
+Prediction deviations are observations, not correctness-test failures.
+
+The p=4 comparison is printed after the thread-scaling table. Full results
+are stored in a new `results/benchmarks/coPapersDBLP-...` directory.
+Greek instructions: `STEP12_COPAPERS_GUIDE.md`. The one-repetition
+technical check is separate under `build/copapers-smoke-step12`, and
+starts only after verification of the pre-run forecast.
+
+Verified November 28, 2026: `make test-comparison` passes 19 tests of
+benchmark/profile validation, prediction generation, signed comparison
+errors, missing/duplicate/nonfinite data and committed-forecast loading.
+The one-repetition coPapers smoke run completes all 15 configurations,
+135 timing rows, 15 metric rows, four checked solution archives and
+120 prediction-comparison rows. All correctness checks pass. Maximum
+reference repulsion error is about 0.587222% and Z error about 0.361684%.
+Source fingerprints match the tested implementation; the recorded
+pre-run forecast remains unchanged. Smoke timings are not the student's
+final five-repetition measurements and must not replace them in the report.
+
+The student's full five-repetition run on November 28, 2026 is stored in
+`results/benchmarks/coPapersDBLP-20261128-014857-909459`. It contains 15
+configurations, 675 timing rows, 75 metric rows, four complete compressed
+solution arrays and 120 forecast comparisons. All numerical checks pass;
+the maximum reference errors are 0.587222% for repulsion and 0.361684% for Z.
+
+Four-worker total median times versus the original predictions are:
+
+| Backend | Predicted seconds | Measured seconds | (Measured - predicted) / predicted |
+| --- | ---: | ---: | ---: |
+| Pthreads | 2.169545 | 0.969058 | -55.3% |
+| OpenMP | 1.970850 | 0.901565 | -54.3% |
+| OpenCilk | 2.016234 | 0.996156 | -50.6% |
+
+The model overestimated total time by roughly a factor of two. In OpenMP
+with four workers, probabilities take 248.699 ms versus 909.848 ms predicted,
+and the Barnes-Hut walk takes 610.661 ms versus 1013.384 ms predicted.
+Tree construction is closer: 19.674 ms measured versus 18.116 ms predicted
+(+8.6%). These observations expose limitations of the mean-degree probability
+proxy and the n-log-n walk-time model; they do not isolate a hardware or
+cache explanation. The forecast is retained unchanged, including its errors.
+Passing numerical validation does not mean the forecast was accurate.
+
+OpenMP has the lowest observed total median at both four and eight workers:
+0.901565 s and 0.705554 s, respectively, versus its 3.553289 s serial baseline
+(3.94x and 5.04x). These are this experiment's observations, not universal
+backend rankings; the eight-worker OpenMP and OpenCilk timing ranges overlap.
 
 The personal private repository is https://github.com/lymbou/graph-t-sne,
 created from the professor's template. The first code and results were
@@ -845,6 +913,10 @@ calibrations and their limitations, and implemented/tested prediction-only
 artifact generation. No coPapers execution was used to tune these estimates.
 The student generated the formal forecast; AI checked the saved artifact,
 explained its estimates and limitations, and prepared its pre-run GitHub upload.
+For step 12, AI enabled the coPapers profiler with a committed-forecast
+check, reused the existing numerical implementation and solution checks,
+and added comparison tables, tests and learning notes. Predictions were
+not adjusted using coPapers observations.
 AI also assisted with the GitHub upload preparation and local
 Git connection; the student authenticated their own GitHub account. The
 student is proceeding step by step to understand the code.

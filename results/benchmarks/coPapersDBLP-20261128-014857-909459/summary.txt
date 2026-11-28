@@ -1,0 +1,52 @@
+coPapersDBLP thread scaling: median SUM OF PHASE TIMES (not end-to-end time)
+Backend      workers   serial ms   parallel ms   speedup   efficiency
+pthreads           1    3507.521      3212.976     1.09x      109.2%
+pthreads           2    3507.521      1733.850     2.02x      101.1%
+pthreads           4    3507.521       969.058     3.62x       90.5%
+pthreads           8    3507.521       797.101     4.40x       55.0%
+openmp             1    3553.289      3198.547     1.11x      111.1%
+openmp             2    3553.289      1705.633     2.08x      104.2%
+openmp             4    3553.289       901.565     3.94x       98.5%
+openmp             8    3553.289       705.554     5.04x       63.0%
+opencilk           1    3674.245      3229.486     1.14x      113.8%
+opencilk           2    3674.245      1715.996     2.14x      107.1%
+opencilk           4    3674.245       996.156     3.69x       92.2%
+opencilk           8    3674.245       739.306     4.97x       62.1%
+
+Speedup = median serial time / median parallel time.
+Each backend uses its own serial baseline from the SAME executable.
+Apple Clang and OpenCilk Clang differ; compare complete implementations.
+summary.csv also gives per-phase times, min/max and scaling vs parallel p=1.
+Leaf=4, theta=0.5 | max reference errors: Frep 0.587222%, Z 0.361684%
+Per-phase times: summary.csv; tree/work counters: phase-profile.csv; all checks PASS.
+
+coPapers: measured / pre-run predicted time, 4 workers (milliseconds)
+Backend    Phase                 Predicted      Actual    Difference
+pthreads   probabilities           1050.992     248.383      -76.4%
+pthreads   attraction                28.882      16.005      -44.6%
+pthreads   tree_build                50.689      53.626       +5.8%
+pthreads   centers_of_mass            3.799       3.581       -5.8%
+pthreads   barnes_hut_walk         1034.273     639.193      -38.2%
+pthreads   normalization              0.576       0.494      -14.3%
+pthreads   gradient                   0.332       0.473      +42.3%
+pthreads   total_phases            2169.545     969.058      -55.3%
+openmp     probabilities            909.848     248.699      -72.7%
+openmp     attraction                25.309      15.609      -38.3%
+openmp     tree_build                18.116      19.674       +8.6%
+openmp     centers_of_mass            3.339       3.036       -9.1%
+openmp     barnes_hut_walk         1013.384     610.661      -39.7%
+openmp     normalization              0.497       0.423      -14.9%
+openmp     gradient                   0.357       0.358       +0.4%
+openmp     total_phases            1970.850     901.565      -54.3%
+opencilk   probabilities            959.432     309.930      -67.7%
+opencilk   attraction                26.264      17.266      -34.3%
+opencilk   tree_build                16.339      17.760       +8.7%
+opencilk   centers_of_mass            2.900       2.420      -16.6%
+opencilk   barnes_hut_walk         1010.540     644.428      -36.2%
+opencilk   normalization              0.434       0.402       -7.4%
+opencilk   gradient                   0.324       0.322       -0.7%
+opencilk   total_phases            2016.234     996.156      -50.6%
+Positive difference: slower than predicted; negative: faster.
+Total prediction sums phase estimates; measured total is the median of per-run sums.
+Forecast error is reported, not used as a numerical-correctness PASS/FAIL test.
+All worker counts: prediction-comparison.csv. Pre-run forecast files are unchanged.

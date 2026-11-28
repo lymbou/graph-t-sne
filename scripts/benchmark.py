@@ -2,7 +2,8 @@
 """Repeated experiments: thread scaling (steps 7/10) or k49 leaf capacity (8).
 
 Each configuration gets its own process, one excluded warm-up and N measured
-solves. Cases execute one at a time in a seeded shuffled order. No coPapers run.
+solves. Cases execute one at a time in a seeded shuffled order. coPapers requires
+the previously recorded prediction before any data loading or execution.
 """
 import argparse
 import csv
@@ -25,9 +26,10 @@ KERNEL_PHASES = ("probabilities", "attraction", "tree_build", "centers_of_mass",
                  "barnes_hut_walk", "normalization", "gradient")
 PHASES = KERNEL_PHASES + ("total_phases", "solve_wall")
 DATA = "data/k49_norm_10NN"
-# coPapers is deliberately excluded until the required predictions are recorded.
+# coPapers is gated by its immutable pre-run prediction in main().
 GRAPHS = {"k49_norm_10NN": (38547, 618158, 10.0),
-          "com-Amazon": (334863, 1851744, 10.0)}
+          "com-Amazon": (334863, 1851744, 10.0),
+          "coPapersDBLP": (540486, 30491458, 10.0)}
 
 
 def capture(command):
@@ -142,6 +144,7 @@ def main():
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--seed", type=int, default=20261127)
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--prediction", type=Path, help="required pre-run forecast folder for coPapers")
     args = parser.parse_args()
     if not 1 <= args.repeats <= 1000:
         parser.error("--repeats must be between 1 and 1000")
@@ -152,6 +155,14 @@ def main():
         parser.error("Leaf sweep is k49 only; profile/force flags are for thread scaling")
     if args.save_forces and not args.profile:
         parser.error("--save-forces requires --profile")
+    prediction = None
+    if args.graph=="coPapersDBLP":
+        if not args.prediction or not args.profile or args.leaf!=4:
+            parser.error("coPapers requires --prediction, --profile and --leaf 4")
+        import forecast_comparison
+        prediction = forecast_comparison.load_prediction(args.prediction)
+    elif args.prediction:
+        parser.error("--prediction is only for coPapers")
     if args.profile:
         import graph_results
     data = "data/" + args.graph
@@ -218,6 +229,8 @@ def main():
     if args.profile:
         metadata["quality_rule"] = "All repeated solves must agree with their serial oracle and supplied reference; strict 1% repulsion/Z checks. Tree metrics and Z also agree across cases."
         metadata["saved_solutions"] = []
+    if prediction:
+        metadata["pre_run_prediction"] = prediction["provenance"]
     if sys.platform == "darwin":
         metadata["hardware"] = capture(["sysctl", "machdep.cpu.brand_string", "hw.physicalcpu",
                                        "hw.logicalcpu", "hw.memsize", "hw.perflevel0.physicalcpu",
@@ -306,6 +319,12 @@ def main():
                 text += "Per-phase times: summary.csv; tree/work counters: phase-profile.csv; all checks PASS.\n"
         write_csv(out / "raw-timings.csv", all_rows)
         write_csv(out / "summary.csv", summary)
+        if prediction:
+            comparison = forecast_comparison.compare(summary, prediction["rows"])
+            write_csv(out / "prediction-comparison.csv", comparison)
+            report = forecast_comparison.summary_text(comparison)
+            (out / "prediction-comparison.txt").write_text(report, encoding="utf-8")
+            text += "\n" + report
         (out / "summary.txt").write_text(text, encoding="utf-8")
         metadata["status"] = "complete"
         metadata["finished_at"] = datetime.now(timezone.utc).isoformat()

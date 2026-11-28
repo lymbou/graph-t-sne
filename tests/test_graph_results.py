@@ -74,11 +74,11 @@ class GraphTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 graph.check_saved_solutions(folder,saved,2)
 
-    def test_copapers_is_not_available_before_predictions(self):
+    def test_copapers_requires_recorded_prediction(self):
         run=subprocess.run([sys.executable,"-B","scripts/benchmark.py","--graph","coPapersDBLP"],
                            cwd=ROOT,capture_output=True,text=True)
         self.assertNotEqual(run.returncode,0)
-        self.assertIn("invalid choice",run.stderr)
+        self.assertIn("coPapers requires",run.stderr)
         self.assertNotIn("Saving experiment",run.stdout)
 
 

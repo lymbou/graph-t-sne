@@ -1,0 +1,31 @@
+Pthreads queue batching: paired before/after experiment
+Same data, leaf=4, theta=0.5, compiler and numerical kernels.
+Median times; speedup = median(before) / median(after). >1 means faster after.
+
+Graph             p   Tree before ms   Tree after ms   Tree speedup   Total before ms   Total after ms   Total speedup
+coPapersDBLP      1           47.829          45.398          1.05x          3252.985         3209.813           1.01x
+  Tree jobs unchanged: 317442; expected queue claims: 317442 -> 20378. Min/max ranges overlap: tree=True, total=True.
+coPapersDBLP      4           51.552          22.536          2.29x           968.526          951.844           1.02x
+  Tree jobs unchanged: 317442; expected queue claims: 317442 -> 20572. Min/max ranges overlap: tree=False, total=True.
+coPapersDBLP      8           97.615          30.202          3.23x          1237.204         1158.296           1.07x
+  Tree jobs unchanged: 317442; expected queue claims: 317442 -> 20744. Min/max ranges overlap: tree=False, total=True.
+com-Amazon        1           26.756          24.531          1.09x          2309.322         2331.688           0.99x
+  Tree jobs unchanged: 232883; expected queue claims: 232883 -> 14807. Min/max ranges overlap: tree=True, total=True.
+com-Amazon        4           28.788          12.299          2.34x           595.102          575.414           1.03x
+  Tree jobs unchanged: 232883; expected queue claims: 232883 -> 14997. Min/max ranges overlap: tree=False, total=True.
+com-Amazon        8           46.140          16.163          2.85x           516.466          473.978           1.09x
+  Tree jobs unchanged: 232883; expected queue claims: 232883 -> 15149. Min/max ranges overlap: tree=False, total=False.
+k49_norm_10NN     1            2.203           2.092          1.05x           232.837          233.102           1.00x
+  Tree jobs unchanged: 26345; expected queue claims: 26345 -> 1712. Min/max ranges overlap: tree=False, total=True.
+k49_norm_10NN     4            2.830           1.636          1.73x            66.646           65.326           1.02x
+  Tree jobs unchanged: 26345; expected queue claims: 26345 -> 1832. Min/max ranges overlap: tree=False, total=False.
+k49_norm_10NN     8            4.551           2.523          1.80x            53.267           50.906           1.05x
+  Tree jobs unchanged: 26345; expected queue claims: 26345 -> 1947. Min/max ranges overlap: tree=False, total=False.
+
+Expected queue claims are calculated from actual tree levels and the scheduling policy, not measured mutex wait time.
+Only grain=1 jobs are batched (up to 32 original jobs/reservation). Arithmetic and callback ranges are unchanged.
+All seven numerical outputs agree with the serial oracle; each run also passes the supplied reference checks.
+Every measured tree matches the before-version warm-up tree exactly, including point order, topology and centers.
+This comparison measures a queue-policy change. It does not isolate mutex waiting from cache or scheduling effects.
+Correctness PASS does not require a speedup. Retain regressions and timing variation too.
+The candidate remains in experiments/; production src/ and the earlier figures/predictions remain unchanged.

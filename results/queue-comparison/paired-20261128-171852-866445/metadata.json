@@ -1,0 +1,245 @@
+{
+  "status": "complete",
+  "started_at": "2026-11-28T15:18:52.868469+00:00",
+  "baseline_commit": "0862676dcd3ed62a0e8fe7fa3065cbbbcd3f7834",
+  "repetitions": 5,
+  "graphs": [
+    "k49_norm_10NN",
+    "com-Amazon",
+    "coPapersDBLP"
+  ],
+  "workers": [
+    1,
+    4,
+    8
+  ],
+  "leaf_capacity": 4,
+  "theta": 0.5,
+  "method": "One process per graph/worker case; two persistent sleeping pools; one serial oracle; one excluded warm-up per variant; paired alternating before/after order with seeded first variant; validations/freeing outside timers.",
+  "timing_scope": "Same solver phase timers as earlier runs; total is per-run sum. I/O, initial pool creation, warm-up, checks, output and freeing returned arrays excluded.",
+  "source_sha256": {
+    "src/step2.c": "3cbf97fa8b3c0cccbb6920701a4e917b5b391582ed4aea6defa12341da36fcd9",
+    "src/opencilk_main.c": "6debf1025a081224989dfe18cc8ae3d1649a89594926f73b7d9db61b1f4d5641",
+    "src/quadtree.c": "52badcbdb787aa57a456d33554248927ef17beec518681dc0ce8c749ed837573",
+    "src/step1.c": "55e0c10d10065cd95b9aab59960dca68fd41cd13b1f2682be6e63ec4035e10ab",
+    "src/direct_cli.c": "def18784e390c8c767fa5c23f1b382e68a612480d2c69847c4c5adc0142a0e39",
+    "src/opencilk_executor.c": "c42254526da116ae590cdb60143129ce7d39126227c7ca90daf43a4d59e85eb4",
+    "src/quadtree_parallel.c": "df8e3ca696e2ad10f70d52953ab83d01787e2d400ad6192ac65a47110cf39c69",
+    "src/attraction.c": "ff4be18d62a44847da5db0b18aa8d51db05584ff02dbb7a5d10ea4641ee9ce5c",
+    "src/parallel_cli.c": "f8aca34b40f949dfc23e9bc4171e57e6ec3b43c0badeb9a7bb54aa2691485756",
+    "src/repulsion.c": "deb144930dc67f6582c19471b0a828fc1add625899027662705fcf219db1edd5",
+    "src/pthread_pool.c": "e8449dea0f72ced03bd3ed36d8fb6ad2fa3e3f8842f1424246520886401d4a0f",
+    "src/step3.c": "6aa1cd937102803b6eeefb3369f9122fa748f4f935865c7ec76d6283a536ae86",
+    "src/pthreads_main.c": "6a337714a69ca551fdd6fb285b63da49c65427ad35b0ae561a6bddd13a4d4df6",
+    "src/openmp_executor.c": "13d9c7d2938a6ad8545963cb7c01f0d963d257a4f02abdec95dac9ef2b3f673d",
+    "src/solver.c": "0fd48e0481261eaffe7a38df7df2a034a6ef465ff003fb0ac4f2ed651b7f43cc",
+    "src/openmp_main.c": "bcdd696f5bc293a41bf828d0d79a63907db524030c6d871b32d649285c3b82d6",
+    "src/probabilities.c": "3db82c064c5a8aefb93c4bd3217e87c92fe7e11c6a4de240f4bbd52adcf610e1",
+    "src/parallel_cli.h": "a78a71a0006da6960310ebac74c16c48be14e6c673f66b00b63aa969ef807aec",
+    "src/repulsion.h": "0c2c14f1602475001ce1d0fab0d17ff6aa38742dfbd2a6446a5b79c33747a6ef",
+    "src/attraction.h": "0e3c4c72ff65133e91668c005beb5f2c750571dcf492dfddf32c552fa7ca6e44",
+    "src/pthread_pool.h": "57aa032ade2214d477c87785e6628ce88fd908a93714c5b179c6e86fca53396a",
+    "src/work.h": "31087d9bd4fea3ddee6c7307e8cdc1fa1cab55a66e74ca9ad881b7fd8b6ea748",
+    "src/solver.h": "05ebb6b3d50fcd1ece631b92680b1160208347220390e27f459e3e0f537e7e59",
+    "src/openmp_executor.h": "9ca3dedf34233f08d8c22c28742a977d4a3c89a77e6f13f475bab14df7a76445",
+    "src/probabilities.h": "7013aa7bfa792e2a663d7468bbc3dc5b0eaba6345f392e2043796b83124ed139",
+    "src/quadtree.h": "b2ab888e98b0e4b8baacd46e7b20f61ed15fa70373542f8740a74f128e593793",
+    "src/direct_cli.h": "b5e79f96e3679b96b7fc868b44a620bee96dd21b2bd0e74fd5ed47c9a6ed4eeb",
+    "src/opencilk_executor.h": "470471156445740fe0ebc59b19923aef72d71d654730b9e3bffe89b9115fc7b4",
+    "starter/readdata.c": "7ab6a817139b43e1ed6482462602337f1235d39e206284ea1b5e54b438395f9e",
+    "starter/data.c": "52685f881a0103a2d3017dcbbac4bdbb8917a6623396d902d46480a9fcb4b424",
+    "starter/data.h": "1d6260da801ac1a59187dace35150ce841216d4eb833534e4c1e5b0588f3e5be",
+    "experiments/queue_benchmark.c": "ea83fc8a067fff202665d4617292833a954afe7639f5a3e3de218a9d094360b4",
+    "experiments/pthread_batch_policy.h": "c8bcfc7bb4eb9f9b92dd04aebd7b1f8704d90865b839054d709d312cbb52c4a5",
+    "experiments/pthread_pool_batched.c": "f7fb053d8b0f6e7bacfbe8ec8c2ef21d39cc7cf3cb647892801de967a995d3d8",
+    "Makefile": "34e01480ee11c55c1ebd23a3c49e6907234110ba63d8796003e23970a5651517",
+    "scripts/queue_benchmark.py": "b742e15f033a0bbac0d53b227ffc7e711e5bc4a6e9849d4d9302f2044538795e"
+  },
+  "data_sha256": {
+    "data/k49_norm_10NN-Y0.mat": "765570e1845594f6dae20f9d71bd911d0f8f58e8367ab2a19bf613aa74a34dc8",
+    "data/k49_norm_10NN-ref.mat": "340bc29377ab1f43f564ad4ef6a1ca2e9ba909db0da325a4fd84a68d749bf97a",
+    "data/k49_norm_10NN.mat": "c6284c726a6a053f3480ac2f2abe32cbe41c10dc4232866661ac964b273d52b3",
+    "data/com-Amazon-Y0.mat": "f9bb727457000a6ea6c05253a763db9537e440e153a8fdc764edc25724887acf",
+    "data/com-Amazon-ref.mat": "eaa97305fbfe540b926b7c6678de0e8d5be2e7705094a3e2d56cb1395dd41d46",
+    "data/com-Amazon.mat": "6f32b26ffe5ef74b3f9fe986025109ef9d11f821f71282921ad506236a89dd07",
+    "data/coPapersDBLP-Y0.mat": "a54093e007b41f28e52f8a494d42d4520b2ebecf02172d27307da04deab6a1e9",
+    "data/coPapersDBLP-ref.mat": "615a5905bbcea937aa42223ad08884dce95935615e66bd61f750147e5a48bee4",
+    "data/coPapersDBLP.mat": "fb9f05a7dae52763b1ca813e9f0af10aecf19d73e839e8f9b6544a01ceea8195"
+  },
+  "compiler": {
+    "command": [
+      "cc",
+      "--version"
+    ],
+    "returncode": 0,
+    "output": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.2.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin"
+  },
+  "revision": {
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "returncode": 0,
+    "output": "0862676dcd3ed62a0e8fe7fa3065cbbbcd3f7834"
+  },
+  "hardware": {
+    "command": [
+      "sysctl",
+      "machdep.cpu.brand_string",
+      "hw.physicalcpu",
+      "hw.logicalcpu",
+      "hw.memsize"
+    ],
+    "returncode": 0,
+    "output": "machdep.cpu.brand_string: Apple M1\nhw.physicalcpu: 8\nhw.logicalcpu: 8\nhw.memsize: 8589934592"
+  },
+  "power_at_start": {
+    "command": [
+      "pmset",
+      "-g",
+      "batt"
+    ],
+    "returncode": 0,
+    "output": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=37486691)\t87%; discharging; 9:34 remaining present: true"
+  },
+  "cases": [
+    {
+      "graph": "com-Amazon",
+      "threads": 4,
+      "first_after": 0,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/com-Amazon",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/com-Amazon-p4.csv",
+        "4",
+        "5",
+        "0"
+      ],
+      "validation": "PASS"
+    },
+    {
+      "graph": "k49_norm_10NN",
+      "threads": 8,
+      "first_after": 0,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/k49_norm_10NN-p8.csv",
+        "8",
+        "5",
+        "0"
+      ],
+      "validation": "PASS"
+    },
+    {
+      "graph": "coPapersDBLP",
+      "threads": 8,
+      "first_after": 1,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/coPapersDBLP",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/coPapersDBLP-p8.csv",
+        "8",
+        "5",
+        "1"
+      ],
+      "validation": "PASS"
+    },
+    {
+      "graph": "com-Amazon",
+      "threads": 1,
+      "first_after": 0,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/com-Amazon",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/com-Amazon-p1.csv",
+        "1",
+        "5",
+        "0"
+      ],
+      "validation": "PASS"
+    },
+    {
+      "graph": "coPapersDBLP",
+      "threads": 1,
+      "first_after": 1,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/coPapersDBLP",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/coPapersDBLP-p1.csv",
+        "1",
+        "5",
+        "1"
+      ],
+      "validation": "PASS"
+    },
+    {
+      "graph": "k49_norm_10NN",
+      "threads": 1,
+      "first_after": 0,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/k49_norm_10NN-p1.csv",
+        "1",
+        "5",
+        "0"
+      ],
+      "validation": "PASS"
+    },
+    {
+      "graph": "com-Amazon",
+      "threads": 8,
+      "first_after": 1,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/com-Amazon",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/com-Amazon-p8.csv",
+        "8",
+        "5",
+        "1"
+      ],
+      "validation": "PASS"
+    },
+    {
+      "graph": "k49_norm_10NN",
+      "threads": 4,
+      "first_after": 1,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/k49_norm_10NN",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/k49_norm_10NN-p4.csv",
+        "4",
+        "5",
+        "1"
+      ],
+      "validation": "PASS"
+    },
+    {
+      "graph": "coPapersDBLP",
+      "threads": 4,
+      "first_after": 1,
+      "command": [
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/build/queue-benchmark",
+        "data/coPapersDBLP",
+        "/Users/chris/Documents/ChatGPT/Uni chris/parallel-systems/graph-t-sne/results/queue-comparison/paired-20261128-171852-866445/raw/coPapersDBLP-p4.csv",
+        "4",
+        "5",
+        "1"
+      ],
+      "validation": "PASS"
+    }
+  ],
+  "binary_sha256": "7769ec56cf50f1a88930b759ba1063e1a78c9665aff266970dc43d56634ca984",
+  "finished_at": "2026-11-28T15:21:15.104554+00:00",
+  "power_at_end": {
+    "command": [
+      "pmset",
+      "-g",
+      "batt"
+    ],
+    "returncode": 0,
+    "output": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=37486691)\t86%; discharging; 9:14 remaining present: true"
+  }
+}

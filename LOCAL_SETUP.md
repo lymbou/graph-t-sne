@@ -968,3 +968,94 @@ leaf-capacity/direct-comparison figure. Compact tables will retain phase
 times, forecast deviations and numerical errors. The remaining figures
 stay available here as supporting evidence. These report composites have
 not yet been laid out; the ten original figures are preserved in full.
+
+## Step 14: controlled Pthreads queue experiment
+
+The existing phase plots show a genuine performance problem: Pthreads
+breadth-first tree construction slows down as worker count rises. In
+`src/quadtree_parallel.c`, partitioning dispatches one cell per job
+(`grain=1`). The original `src/pthread_pool.c` reserves each job under
+one shared mutex. Many leaf-cell jobs do very little work, making this
+fine-grained queue a concrete suspected source of overhead.
+
+The experimental candidate `experiments/pthread_pool_batched.c` changes
+only reservation batching: grain=1 dispatches reserve up to 32 original
+jobs together, with batch=min(32,max(1,count/(8*workers))). Other grains
+retain one job per reservation. Original callback ranges, arithmetic,
+per-worker scratch slots, mutex protection, failure propagation and the
+completion barrier are retained. Production `src/` files are unchanged,
+so earlier baselines, immutable prediction provenance and plots remain
+reproducible. Promotion of the candidate is deferred until the student's
+full repeated comparison has been reviewed.
+
+`make step14` runs `scripts/queue_benchmark.py`: three graphs, workers
+1/4/8, five paired before/after runs per case. A single C executable links
+both pools with renamed candidate symbols and identical compiler flags.
+Each case has one serial oracle and one excluded warm-up per variant.
+The order alternates within pairs; the first variant and case order are
+seeded. Pools are persistent and the unused pool sleeps; there are no
+simultaneously running benchmark jobs. Validation and output are outside
+the same solver phase timers used previously. The new experiment keeps
+all raw phase times, min/median/max, ratio of medians and median paired
+ratios, range overlap, build/environment/source/data provenance and
+before/after source snapshots in `results/queue-comparison/paired-...`.
+
+Each solve validates beta, conditional/symmetric P, attraction, repulsion,
+Z and gradient against its serial oracle, plus supplied-reference checks.
+Every warm-up/measured candidate tree matches the baseline parallel tree
+exactly in point order, inverse order, levels, cell geometry, children,
+depths and centers. The expected queue-reservation counts are calculated
+from actual tree levels and the policy, not measured lock-wait durations.
+This intervention measures queue-policy effects; it cannot by itself
+separate mutex waiting, scheduling and cache-locality contributions.
+
+Verified November 28, 2026: existing numerical/tree/failure-recovery
+fixtures pass with the candidate at 1/2/4/8 workers; dedicated atomic
+coverage tests check exactly-once work, partial batches, original callback
+sizes, scratch-slot exclusivity and completion after errors. Three Python
+tests cover paired summaries, malformed/incomplete data and preserving
+valid regressions rather than treating slower timing as failure.
+
+A three-pair k49/p8 technical check and a one-pair all-nine-case smoke run
+pass. The latter is stored only in ignored `build/queue-comparison-smoke`.
+Its tree times improve at p4/p8, but total gains are smaller and the
+coPapers p1 total regresses slightly in that single sample. No definitive
+five-pair conclusion is drawn from this smoke test. These observations
+are not substituted for the student's forthcoming formal measurements.
+Greek explanation and command: `STEP14_QUEUE_GUIDE.md`.
+
+AI assisted with identifying the per-cell queue hypothesis, the isolated
+batching candidate, correctness tests and paired measurement driver.
+No numerical bug was invented; this is an investigation of an observed
+slow implementation with a tested candidate improvement.
+
+The student's formal five-pair comparison is recorded in
+`results/queue-comparison/paired-20261128-171852-866445`. All nine cases
+complete with correctness PASS, giving 810 timing rows (seven phases,
+their per-run total and solve-wall time for both variants). Source/data
+hashes, before/after snapshots, individual-case raw files and recomputed
+summaries were verified before upload.
+
+| Graph | Workers | Tree before (ms) | Tree after (ms) | Before/after |
+| --- | ---: | ---: | ---: | ---: |
+| k49 | 4 | 2.830 | 1.636 | 1.73x |
+| k49 | 8 | 4.551 | 2.523 | 1.80x |
+| Amazon | 4 | 28.788 | 12.299 | 2.34x |
+| Amazon | 8 | 46.140 | 16.163 | 2.85x |
+| coPapers | 4 | 51.552 | 22.536 | 2.29x |
+| coPapers | 8 | 97.615 | 30.202 | 3.23x |
+
+Tree min/max ranges do not overlap in these six cases. At eight workers,
+the observed median total-time reductions are 4.43% (k49), 8.23% (Amazon)
+and 6.38% (coPapers). coPapers total times vary substantially and overlap:
+before 1034.119--1719.953 ms, after 825.969--2510.842 ms. Its total-time
+gain is therefore not presented as a stable guaranteed improvement.
+Single-worker total medians remain similar, including small regressions
+for k49 and Amazon. The full table retains every case and all variation.
+
+This is the report's real slow-code example: an observed scaling problem,
+the per-cell shared-queue hypothesis, an isolated batching change, exact
+tree/numerical checks and controlled paired evidence. The improved code
+is retained in `experiments/` alongside the original production baseline;
+uploading this comparison does not silently replace the implementation
+behind the previously published plots or forecasts.

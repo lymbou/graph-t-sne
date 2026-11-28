@@ -1,0 +1,4 @@
+mkdir -p build
+cc -Istarter -Isrc -O2 -std=c11 -Wall -Wextra -Wpedantic -pthread -c src/pthread_pool.c -o build/pthread-pool-before.o
+cc -Istarter -Isrc -O2 -std=c11 -Wall -Wextra -Wpedantic -pthread -Dpthread_pool_create=pthread_pool_create_batched -Dpthread_pool_destroy=pthread_pool_destroy_batched -c experiments/pthread_pool_batched.c -o build/pthread-pool-after.o
+cc -Istarter -Isrc -O2 -std=c11 -Wall -Wextra -Wpedantic -I/opt/homebrew/Cellar/libmatio/1.6.0/include -I/opt/homebrew/Cellar/hdf5/2.3.0/include -Iexperiments -pthread experiments/queue_benchmark.c build/pthread-pool-before.o build/pthread-pool-after.o src/probabilities.c src/attraction.c src/quadtree.c src/quadtree_parallel.c src/repulsion.c src/solver.c starter/data.c -L/opt/homebrew/Cellar/libmatio/1.6.0/lib -lmatio -lm -o build/queue-benchmark

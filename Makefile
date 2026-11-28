@@ -172,3 +172,27 @@ test: build/test-probabilities build/test-attraction build/test-repulsion build/
 	./build/test-attraction
 	./build/test-repulsion
 	./build/test-pthreads
+
+.PHONY: step14 test-queue
+build/pthread-pool-before.o: src/pthread_pool.c src/pthread_pool.h src/work.h | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -pthread -c src/pthread_pool.c -o $@
+
+build/pthread-pool-after.o: experiments/pthread_pool_batched.c experiments/pthread_batch_policy.h src/pthread_pool.h src/work.h | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -pthread -Dpthread_pool_create=pthread_pool_create_batched -Dpthread_pool_destroy=pthread_pool_destroy_batched -c experiments/pthread_pool_batched.c -o $@
+
+build/queue-benchmark: Makefile experiments/queue_benchmark.c experiments/pthread_batch_policy.h build/pthread-pool-before.o build/pthread-pool-after.o $(CORE_SOURCES) $(CORE_HEADERS) starter/data.c | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(MATIO_CFLAGS) -Iexperiments -pthread experiments/queue_benchmark.c build/pthread-pool-before.o build/pthread-pool-after.o $(CORE_SOURCES) starter/data.c $(MATIO_LIBS) -lm -o $@
+
+build/test-pthreads-batched: tests/test_pthreads.c tests/parallel_checks.h experiments/pthread_pool_batched.c experiments/pthread_batch_policy.h $(CORE_SOURCES) $(CORE_HEADERS) src/pthread_pool.h | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Iexperiments -pthread tests/test_pthreads.c experiments/pthread_pool_batched.c $(CORE_SOURCES) -lm -o $@
+
+step14:
+	$(PYTHON) -B scripts/queue_benchmark.py --repeats $(BENCH_REPEATS)
+
+test-queue: build/test-pthreads-batched build/test-queue
+	./build/test-pthreads-batched
+	./build/test-queue
+	$(PYTHON) -B tests/test_queue_analysis.py
+
+build/test-queue: tests/test_queue.c experiments/pthread_pool_batched.c experiments/pthread_batch_policy.h src/pthread_pool.h src/work.h | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Iexperiments -pthread tests/test_queue.c experiments/pthread_pool_batched.c -o $@
